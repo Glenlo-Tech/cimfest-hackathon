@@ -23,6 +23,14 @@ export default function PromptLabPage() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [imagesByRequestId, setImagesByRequestId] = useState<Record<string, string | undefined>>({})
+  const [lyricsByRequestId, setLyricsByRequestId] = useState<Record<string, string | undefined>>({})
+  const [title, setTitle] = useState('')
+  const [tags, setTags] = useState('')
+  const [negativeTags, setNegativeTags] = useState('')
+  const [styleWeight, setStyleWeight] = useState(0.5)
+  const [weirdness, setWeirdness] = useState(0.5)
+  const [instrumental, setInstrumental] = useState(false)
+  const [model, setModel] = useState('sonic-v5')
 
   const handleGenerate = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -34,15 +42,15 @@ export default function PromptLabPage() {
       // Kick off MusicAPI job via server-side proxy
       const payload = {
         custom_mode: true,
-        prompt, // Treat current prompt as lyrics/description
-        title: `${style} Idea`,
-        tags: `${style.toLowerCase()}`,
-        style_weight: 0.5,
-        weirdness_constraint: 0.5,
-        negative_tags: '',
+        prompt, // treat as lyrics
+        title: title || `${style} Idea` ,
+        tags: [tags, style].filter(Boolean).join(', ').toLowerCase(),
+        style_weight: styleWeight,
+        weirdness_constraint: weirdness,
+        negative_tags: negativeTags,
         gpt_description_prompt: '',
-        make_instrumental: false,
-        mv: 'sonic-v5',
+        make_instrumental: instrumental,
+        mv: model,
       }
       const { task_id } = await createSong(payload)
 
@@ -54,6 +62,9 @@ export default function PromptLabPage() {
       updatePromptStatus(request.id, 'ready', result.audioUrl)
       if (result.imageUrl) {
         setImagesByRequestId((prev) => ({ ...prev, [request.id]: result.imageUrl }))
+      }
+      if (result.clip?.lyrics) {
+        setLyricsByRequestId((prev) => ({ ...prev, [request.id]: result.clip?.lyrics }))
       }
     } catch (e) {
       updatePromptStatus(request.id, 'draft')
@@ -78,68 +89,123 @@ export default function PromptLabPage() {
         <CardContent>
           <form className="space-y-6" onSubmit={handleGenerate}>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Prompt</label>
+              <label className="text-sm font-medium text-foreground">Lyrics</label>
               <Textarea
-                rows={4}
+                rows={6}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder="e.g. smooth afro-soul duet with talking drums and lush harmonies"
+                placeholder="Paste or write your song lyrics here"
               />
             </div>
             <div className="grid gap-4 md:grid-cols-3">
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Style</label>
-                <select
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                  value={style}
-                  onChange={(e) => setStyle(e.target.value)}
-                >
-                  {styles.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
+                <label className="text-sm font-medium text-foreground">Title</label>
+                <Input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={`${style} Idea`}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">Tags (comma-separated)</label>
+                <Input
+                  type="text"
+                  value={tags}
+                  onChange={(e) => setTags(e.target.value)}
+                  placeholder="afro, afro-fusion, cameroon, pidgin"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">Negative Tags</label>
+                <Input
+                  type="text"
+                  value={negativeTags}
+                  onChange={(e) => setNegativeTags(e.target.value)}
+                  placeholder="piano"
+                />
               </div>
               <div className="space-y-2">
                 <label className="flex items-center gap-2 text-sm font-medium text-foreground">
                   <Gauge className="h-4 w-4" />
-                  Tempo (BPM)
+                  Style Weight ({styleWeight.toFixed(1)})
                 </label>
-                <Input
-                  type="number"
-                  min={60}
-                  max={200}
-                  value={tempo}
-                  onChange={(e) => setTempo(parseInt(e.target.value, 10))}
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.1}
+                  value={styleWeight}
+                  onChange={(e) => setStyleWeight(parseFloat(e.target.value))}
+                  className="w-full"
                 />
               </div>
               <div className="space-y-2">
                 <label className="flex items-center gap-2 text-sm font-medium text-foreground">
                   <TimerReset className="h-4 w-4" />
-                  Duration (seconds)
+                  Weirdness ({weirdness.toFixed(1)})
                 </label>
-                <Input
-                  type="number"
-                  min={10}
-                  max={120}
-                  value={duration}
-                  onChange={(e) => setDuration(parseInt(e.target.value, 10))}
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.1}
+                  value={weirdness}
+                  onChange={(e) => setWeirdness(parseFloat(e.target.value))}
+                  className="w-full"
                 />
               </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">Model</label>
+                <select
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                >
+                  <option value="sonic-v5">sonic-v5</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <input
+                id="instrumental"
+                type="checkbox"
+                checked={instrumental}
+                onChange={(e) => setInstrumental(e.target.checked)}
+                className="h-4 w-4"
+              />
+              <label htmlFor="instrumental" className="text-sm text-foreground">
+                Make instrumental
+              </label>
             </div>
             {error && (
               <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {error}
               </div>
             )}
-            <Button type="submit" className="gap-2 cursor-pointer " disabled={isGenerating}>
+            <Button type="submit" className="gap-2" disabled={isGenerating}>
               {isGenerating && <Loader2 className="h-4 w-4 animate-spin" />}
               Generate Audio
             </Button>
           </form>
         </CardContent>
       </Card>
+
+      {isGenerating && (
+        <Card className="rounded-2xl border-border/50">
+          <CardContent className="p-6">
+            <div className="animate-pulse space-y-4">
+              <div className="h-4 w-1/3 rounded bg-muted" />
+              <div className="h-24 w-full rounded bg-muted" />
+              <div className="flex gap-3">
+                <div className="h-10 w-24 rounded bg-muted" />
+                <div className="h-10 w-24 rounded bg-muted" />
+              </div>
+              <p className="text-sm text-muted-foreground">Generating... This may take a minute.</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="rounded-2xl border-border/50">
         <CardHeader>
@@ -189,6 +255,11 @@ export default function PromptLabPage() {
                       </a>
                     </Button>
                   </div>
+                  {lyricsByRequestId[item.id] && (
+                    <div className="mt-2 max-h-28 w-full overflow-auto rounded-md border border-border/60 bg-card/40 p-2 text-xs text-foreground md:mt-0 md:w-64">
+                      {lyricsByRequestId[item.id]}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <Button variant="outline" size="sm" disabled>

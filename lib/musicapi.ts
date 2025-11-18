@@ -53,11 +53,16 @@ export async function createSong(payload: CreateSongPayload): Promise<CreateSong
   return (await res.json()) as CreateSongResponse
 }
 
-export async function getTask(taskId: string): Promise<TaskStatusResponse> {
+export async function getTask(taskId: string): Promise<TaskStatusResponse | null> {
   const res = await fetch(`/api/music/task/${taskId}`, { headers: { Accept: 'application/json' } })
+  if (res.status === 404) {
+    // Not ready yet on provider side
+    return null
+  }
   if (!res.ok) {
     const text = await res.text().catch(() => '')
-    throw new Error(`Task fetch failed (${res.status}): ${text || res.statusText}`)
+    // Treat transient upstream errors as not-ready to keep polling
+    return null
   }
   return (await res.json()) as TaskStatusResponse
 }
@@ -67,8 +72,14 @@ export async function pollForAudio(
   {
     intervalMs = 15000,
     maxAttempts = 40,
-  }: { intervalMs?: number; maxAttempts?: number } = {}
+    initialDelayMs = 30000,
+  }: { intervalMs?: number; maxAttempts?: number; initialDelayMs?: number } = {}
 ): Promise<{ audioUrl?: string; imageUrl?: string; clip?: SonicClip } | null> {
+  // Give the provider a little time to register the task
+  if (initialDelayMs > 0) {
+    await new Promise((r) => setTimeout(r, initialDelayMs))
+  }
+
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const status = await getTask(taskId)
     if (status?.data && Array.isArray(status.data)) {
