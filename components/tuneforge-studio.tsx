@@ -110,12 +110,24 @@ export function TuneForgeStudio() {
     }
   }, [appState.isPlaying, appState.duration])
 
+  const playTone = useCallback(() => {
+    const synth = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.005, decay: 0.1, sustain: 0.3, release: 1 },
+    }).toDestination()
+
+    const notes = ['C4', 'E4', 'G4', 'C5']
+    notes.forEach((note, index) => {
+      synth.triggerAttackRelease(note, '8n', `+${index * 0.1}`)
+    })
+  }, [])
+
   const handlePlayPause = useCallback(() => {
     setAppState((prev) => ({ ...prev, isPlaying: !prev.isPlaying }))
     if (!appState.isPlaying) {
       playTone()
     }
-  }, [appState.isPlaying])
+  }, [appState.isPlaying, playTone])
 
   const handleStop = useCallback(() => {
     setAppState((prev) => ({ ...prev, isPlaying: false, currentTime: 0 }))
@@ -165,19 +177,6 @@ export function TuneForgeStudio() {
     setAppState((prev) => ({ ...prev, currentTime: time }))
   }, [])
 
-  const playTone = () => {
-    const synth = new Tone.PolySynth(Tone.Synth, {
-      oscillator: { type: 'triangle' },
-      envelope: { attack: 0.005, decay: 0.1, sustain: 0.3, release: 1 },
-    }).toDestination()
-
-    // Play a simple arpeggio
-    const notes = ['C4', 'E4', 'G4', 'C5']
-    notes.forEach((note, index) => {
-      synth.triggerAttackRelease(note, '8n', `+${index * 0.1}`)
-    })
-  }
-
   const handleAITool = useCallback(async (tool: string) => {
     setProcessingAI(tool)
     // Simulate AI processing
@@ -185,18 +184,18 @@ export function TuneForgeStudio() {
     setProcessingAI(null)
   }, [])
 
-  const handleNoteClick = useCallback((note: string, time: number) => {
-    setSelectedNotes((prev) => [...prev, { note, time }])
-    playNoteSound(note)
-  }, [])
-
-  const playNoteSound = (note: string) => {
+  const playNoteSound = useCallback((note: string) => {
     const synth = new Tone.PolySynth(Tone.Synth, {
       oscillator: { type: 'triangle' },
       envelope: { attack: 0.005, decay: 0.2, sustain: 0.1, release: 0.5 },
     }).toDestination()
     synth.triggerAttackRelease(note, '8n')
-  }
+  }, [])
+
+  const handleNoteClick = useCallback((note: string, time: number) => {
+    setSelectedNotes((prev) => [...prev, { note, time }])
+    playNoteSound(note)
+  }, [playNoteSound])
 
   return (
     <div className="h-screen bg-background text-foreground overflow-hidden">

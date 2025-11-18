@@ -7,8 +7,9 @@ const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'TuneForge Studio - Music Production DAW',
-  description: 'Professional DAW for music creation with AI enhancement tools',
+  title: 'Melody Matrix · Create · Share · Discover',
+  description:
+    'AI-assisted music creation platform for emerging artists to compose, share, discover, and protect their work.',
   generator: 'v0.app',
   icons: {
     icon: [
