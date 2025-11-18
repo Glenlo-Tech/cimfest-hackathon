@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useMelodyStore } from '@/lib/melody-store'
+import { createSong, pollForAudio } from '@/lib/musicapi'
 
 const styles = ['Afrobeat', 'Amapiano', 'Makossa', 'Soul', 'Hip Hop']
 
@@ -20,17 +21,46 @@ export default function PromptLabPage() {
   const [tempo, setTempo] = useState(108)
   const [duration, setDuration] = useState(30)
   const [isGenerating, setIsGenerating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [imagesByRequestId, setImagesByRequestId] = useState<Record<string, string | undefined>>({})
 
   const handleGenerate = async (event: React.FormEvent) => {
     event.preventDefault()
+    setError(null)
     setIsGenerating(true)
     const request = addPromptRequest({ prompt, style, tempo, duration })
 
-    // Simulate generation pipeline
-    setTimeout(() => {
-      updatePromptStatus(request.id, 'ready')
+    try {
+      // Kick off MusicAPI job via server-side proxy
+      const payload = {
+        custom_mode: true,
+        prompt, // Treat current prompt as lyrics/description
+        title: `${style} Idea`,
+        tags: `${style.toLowerCase()}`,
+        style_weight: 0.5,
+        weirdness_constraint: 0.5,
+        negative_tags: '',
+        gpt_description_prompt: '',
+        make_instrumental: false,
+        mv: 'sonic-v5',
+      }
+      const { task_id } = await createSong(payload)
+
+      // Poll for audio/image
+      const result = await pollForAudio(task_id, { intervalMs: 15000, maxAttempts: 60 })
+      if (!result?.audioUrl) {
+        throw new Error('Generation in progress or no audio yet. Please try again in a moment.')
+      }
+      updatePromptStatus(request.id, 'ready', result.audioUrl)
+      if (result.imageUrl) {
+        setImagesByRequestId((prev) => ({ ...prev, [request.id]: result.imageUrl }))
+      }
+    } catch (e) {
+      updatePromptStatus(request.id, 'draft')
+      setError(e instanceof Error ? e.message : 'Failed to generate audio')
+    } finally {
       setIsGenerating(false)
-    }, 2200)
+    }
   }
 
   return (
@@ -98,9 +128,14 @@ export default function PromptLabPage() {
                 />
               </div>
             </div>
-            <Button type="submit" className="gap-2" disabled={isGenerating}>
+            {error && (
+              <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </div>
+            )}
+            <Button type="submit" className="gap-2 cursor-pointer " disabled={isGenerating}>
               {isGenerating && <Loader2 className="h-4 w-4 animate-spin" />}
-              Generate Preview
+              Generate Audio
             </Button>
           </form>
         </CardContent>
@@ -132,9 +167,34 @@ export default function PromptLabPage() {
                   {item.tempo} BPM · {item.duration}s · {new Date(item.createdAt).toLocaleTimeString()}
                 </p>
               </div>
-              <Button variant="outline" size="sm" disabled={item.status !== 'ready'}>
-                {item.status === 'ready' ? 'Open Preview' : 'Processing...'}
-              </Button>
+              {item.status === 'ready' && item.previewUrl ? (
+                <div className="flex flex-col items-start gap-2 md:flex-row md:items-center">
+                  {imagesByRequestId[item.id] && (
+                    <img
+                      src={imagesByRequestId[item.id]}
+                      alt={item.prompt}
+                      className="h-20 w-20 rounded-md object-cover border border-border/60"
+                    />
+                  )}
+                  <audio controls src={item.previewUrl} className="w-64" preload="none" />
+                  <div className="flex gap-2">
+                    <Button asChild variant="outline" size="sm">
+                      <a href={item.previewUrl} target="_blank" rel="noopener noreferrer">
+                        Open Preview
+                      </a>
+                    </Button>
+                    <Button asChild size="sm">
+                      <a href={item.previewUrl} download>
+                        Download
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button variant="outline" size="sm" disabled>
+                  Processing...
+                </Button>
+              )}
             </div>
           ))}
         </CardContent>
