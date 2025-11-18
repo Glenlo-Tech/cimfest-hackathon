@@ -198,7 +198,7 @@ export function TuneForgeStudio() {
   }, [playNoteSound])
 
   return (
-    <div className="h-screen bg-background text-foreground overflow-hidden">
+    <div className="flex h-full min-h-[calc(100vh-64px)] w-full flex-col bg-background text-foreground overflow-hidden">
       {/* Header */}
       <header className="bg-secondary border-b border-border px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -226,7 +226,7 @@ export function TuneForgeStudio() {
       </header>
 
       {/* Main Layout */}
-      <div className="flex h-[calc(100vh-80px)]">
+      <div className="flex flex-1 min-h-0">
         {/* Left Panel - Tracks */}
         <div className="w-64 bg-card border-r border-border overflow-y-auto">
           <div className="p-4 border-b border-border space-y-3">

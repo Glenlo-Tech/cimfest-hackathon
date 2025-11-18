@@ -11,9 +11,16 @@ export default function ArtistDashboardPage() {
   const analytics = useMelodyStore((state) => state.analytics)
   const tracks = useMelodyStore((state) => state.tracks)
 
+  const formatXAF = (amount: number) =>
+    amount.toLocaleString('en-US', {
+      style: 'currency',
+      currency: 'XAF',
+      maximumFractionDigits: 0,
+    })
+
   const stats = [
     { label: 'Total Plays', value: analytics.totalPlays.toLocaleString() },
-    { label: 'Tips (USD)', value: `$${analytics.totalTips.toLocaleString()}` },
+    { label: 'Tips (XAF)', value: formatXAF(analytics.totalTips) },
     { label: 'Bookings', value: analytics.bookings },
     { label: 'Reach', value: analytics.reach.toLocaleString() },
   ]
