@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 
 const navLinks = [
   { href: '/', label: 'Home' },
-  { href: '/artist', label: 'Artist' },
+  { href: '/artist', label: 'Dashboard' },
   { href: '/listener', label: 'Listener' },
   { href: '/explore', label: 'Explore' },
 ]

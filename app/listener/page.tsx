@@ -12,8 +12,9 @@ export default function ListenerPage() {
   const tracks = useMelodyStore((state) => state.tracks)
 
   const feed = useMemo(() => {
-    const highlighted = tracks.filter((track) => track.recommended)
-    const remainder = tracks.filter((track) => !track.recommended)
+    const published = tracks.filter((track) => track.status === 'published')
+    const highlighted = published.filter((track) => track.recommended)
+    const remainder = published.filter((track) => !track.recommended)
     return [...highlighted, ...remainder]
   }, [tracks])
 

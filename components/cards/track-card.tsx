@@ -1,55 +1,135 @@
 'use client'
 
 import Image from 'next/image'
-import { PlayCircle, ShieldCheck, Sparkles } from 'lucide-react'
+import Link from 'next/link'
+import { PlayCircle, ShieldCheck, Clock, Heart, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { TrackSummary } from '@/lib/melody-store'
 
 interface TrackCardProps {
   track: TrackSummary
   onPromote?: (trackId: string) => void
+  variant?: 'default' | 'compact'
 }
 
-export function TrackCard({ track, onPromote }: TrackCardProps) {
-  return (
-    <div className="flex items-center gap-4 rounded-2xl border border-border/60 bg-card/60 p-4">
-      <div className="relative h-16 w-16 overflow-hidden rounded-xl bg-secondary">
-        <Image
-          src={track.coverUrl || '/covers/default.svg'}
-          alt={track.title}
-          fill
-          className="object-cover"
-        />
-      </div>
-      <div className="flex flex-1 flex-col">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>{track.genre}</span>·<span>{track.mood}</span>·<span>{track.bpm} BPM</span>
+function formatDuration(seconds: number | undefined): string {
+  if (!seconds) return '0:00'
+  const mins = Math.floor(seconds / 60)
+  const secs = seconds % 60
+  return `${mins}:${secs.toString().padStart(2, '0')}`
+}
+
+// Fallback artist for tracks without artist data
+const fallbackArtist = {
+  id: 'unknown',
+  name: 'Unknown Artist',
+  avatarUrl: '/covers/default.svg',
+  verified: false,
+}
+
+export function TrackCard({ track, onPromote, variant = 'default' }: TrackCardProps) {
+  const artist = track.artist || fallbackArtist
+
+  if (variant === 'compact') {
+    return (
+      <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/60 p-3 hover:bg-card/80 transition-colors">
+        <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-secondary">
+          <Image
+            src={track.coverUrl || '/covers/default.svg'}
+            alt={track.title}
+            fill
+            className="object-cover"
+          />
         </div>
-        <h4 className="text-lg font-semibold">{track.title}</h4>
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-          <span>{track.key}</span>
-          <span>{track.plays.toLocaleString()} plays</span>
-          <span>{track.likes.toLocaleString()} likes</span>
-          {track.fingerprinted && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-primary">
-              <ShieldCheck className="h-3 w-3" /> Protected
-            </span>
+        <div className="flex flex-1 min-w-0 flex-col gap-1">
+          <h4 className="text-sm font-semibold truncate">{track.title}</h4>
+          {artist && (
+            <Link
+              href={`/artist/${artist.id}`}
+              className="text-xs text-muted-foreground hover:text-primary transition-colors truncate"
+            >
+              {artist.name}
+              {artist.verified && <span className="ml-1 text-primary">✓</span>}
+            </Link>
           )}
         </div>
-      </div>
-      <div className="flex flex-col gap-2">
-        <Button size="sm" variant="secondary" className="gap-2">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Clock className="h-3 w-3" />
+            {formatDuration(track.duration)}
+          </span>
+        </div>
+        <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
           <PlayCircle className="h-4 w-4" />
-          Play
         </Button>
-        {onPromote && (
-          <Button size="sm" variant="outline" className="gap-2" onClick={() => onPromote(track.id)}>
-            <Sparkles className="h-4 w-4" />
-            Promote
-          </Button>
-        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="group rounded-2xl border border-border/60 bg-card/60 p-4 hover:border-primary/40 hover:bg-card/80 transition-all">
+      <div className="flex items-start gap-4">
+        <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-xl bg-secondary">
+          <Image
+            src={track.coverUrl || '/covers/default.svg'}
+            alt={track.title}
+            fill
+            className="object-cover"
+          />
+          <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Button size="sm" variant="secondary" className="h-10 w-10 rounded-full p-0">
+              <PlayCircle className="h-5 w-5" />
+            </Button>
+          </div>
+        </div>
+        <div className="flex flex-1 min-w-0 flex-col gap-2">
+          <div>
+            <h4 className="text-lg font-semibold mb-1">{track.title}</h4>
+            {artist && (
+              <Link
+                href={`/artist/${artist.id}`}
+                className="text-sm text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-1"
+              >
+                {artist.name}
+                {artist.verified && <span className="text-primary">✓</span>}
+              </Link>
+            )}
+            {track.description && (
+              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{track.description}</p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            {track.genre && <span>{track.genre}</span>}
+            {track.genre && track.mood && <span>·</span>}
+            {track.mood && <span>{track.mood}</span>}
+            {track.mood && track.bpm && <span>·</span>}
+            {track.bpm && <span>{track.bpm} BPM</span>}
+            {track.bpm && track.duration && <span>·</span>}
+            {track.duration && (
+              <span className="flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                {formatDuration(track.duration)}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="text-muted-foreground">{(track.plays || 0).toLocaleString()} plays</span>
+            <span className="flex items-center gap-1 text-muted-foreground">
+              <Heart className="h-3 w-3" />
+              {(track.likes || 0).toLocaleString()}
+            </span>
+            <span className="flex items-center gap-1 text-muted-foreground">
+              <Share2 className="h-3 w-3" />
+              {track.shares || 0}
+            </span>
+            {track.fingerprinted && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-primary">
+                <ShieldCheck className="h-3 w-3" /> Protected
+              </span>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   )
 }
-
