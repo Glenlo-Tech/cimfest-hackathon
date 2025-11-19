@@ -66,8 +66,26 @@ export default function DiscoverGrid() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={clip.image_url} alt={clip.title || 'Cover'} className="absolute inset-0 h-full w-full object-cover" />
             ) : (
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-accent/10" />
+              <div className="absolute inset-0 grid place-items-center bg-gradient-to-br from-primary/5 via-background to-accent/5">
+                <div className={`flex items-end gap-[3px] ${playingId === clip.clip_id ? '' : 'opacity-80'}`}>
+                  {Array.from({ length: 16 }).map((_, b) => (
+                    <span
+                      key={b}
+                      className={`w-[3px] rounded-sm bg-primary/80 ${
+                        playingId === clip.clip_id
+                          ? 'animate-[bounce_900ms_ease-in-out_infinite]'
+                          : 'animate-pulse'
+                      }`}
+                      style={{
+                        height: `${6 + ((b * 7) % 22)}px`,
+                        animationDelay: playingId === clip.clip_id ? `${(b % 8) * 60}ms` : undefined,
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
             )}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
           </div>
           <div className="flex items-center justify-between p-3">
             <div>

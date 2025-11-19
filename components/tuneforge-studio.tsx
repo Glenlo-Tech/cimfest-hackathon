@@ -9,6 +9,8 @@ import { AIToolsSidebar } from './ai-tools-sidebar'
 import { PlaybackControls } from './playback-controls'
 import { Button } from '@/components/ui/button'
 import { Plus, Upload, Music } from 'lucide-react'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
 
 export interface Track {
   id: string
@@ -85,6 +87,9 @@ export function TuneForgeStudio() {
 
   const [selectedNotes, setSelectedNotes] = useState<Array<{ note: string; time: number }>>([])
   const [processingAI, setProcessingAI] = useState<string | null>(null)
+  const [analyzing, setAnalyzing] = useState(false)
+  const [analysisProgress, setAnalysisProgress] = useState(0)
+  const [suggestions, setSuggestions] = useState<Array<{ id: string; title: string; desc: string; action?: { label: string; tool: string } }>>([])
   const playbackIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const audioElsRef = useRef<Map<string, HTMLAudioElement>>(new Map())
@@ -336,6 +341,15 @@ export function TuneForgeStudio() {
               const file = e.target.files?.[0]
               if (!file) return
               try {
+                // Start mock analysis state
+                setAnalyzing(true)
+                setAnalysisProgress(0)
+                const prog = setInterval(() => {
+                  setAnalysisProgress((p) => {
+                    if (p >= 95) return p
+                    return Math.min(95, p + Math.random() * 12)
+                  })
+                }, 250)
                 const arrayBuffer = await file.arrayBuffer()
                 const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)()
                 const audioBuf = await audioCtx.decodeAudioData(arrayBuffer)
@@ -369,6 +383,21 @@ export function TuneForgeStudio() {
                   duration: Math.max(prev.duration, Math.ceil(audioBuf.duration)),
                   tracks: [...prev.tracks, newTrack],
                 }))
+
+                // Finish mock analysis and generate suggestions
+                setTimeout(() => {
+                  setAnalysisProgress(100)
+                  clearInterval(prog)
+                  const dur = Math.ceil(audioBuf.duration)
+                  const sg: Array<{ id: string; title: string; desc: string; action?: { label: string; tool: string } }> = [
+                    { id: 'mix', title: 'Balance Mix', desc: 'Levels vary across sections; apply quick auto‑mix to even dynamics.', action: { label: 'Auto‑mix', tool: 'auto-mix' } },
+                    { id: 'master', title: 'Light Mastering', desc: 'Overall loudness could be improved by ~1.5dB without clipping.', action: { label: 'AI Master', tool: 'ai-master' } },
+                  ]
+                  if (dur > 60) sg.push({ id: 'stem', title: 'Extract Stems', desc: 'Split into Vocals/Drums/Instruments for deeper edits.', action: { label: 'Make stems', tool: 'stem-extraction' } })
+                  sg.push({ id: 'voc', title: 'Clean Vocals', desc: 'Reduce sibilance and room noise on voice takes.', action: { label: 'Clean vocals', tool: 'clean-vocals' } })
+                  setSuggestions(sg)
+                  setAnalyzing(false)
+                }, 900)
               } catch (err) {
                 // noop for demo
               } finally {
@@ -444,11 +473,52 @@ export function TuneForgeStudio() {
           </div>
         </div>
 
-        {/* Right Panel - AI Tools */}
-        <AIToolsSidebar
-          processingTool={processingAI}
-          onToolClick={handleAITool}
-        />
+        {/* Right Panel - Suggestions + AI Tools */}
+        <div className="w-80 min-w-72 max-w-80 border-l border-border bg-card/30 flex flex-col">
+          <div className="p-3 border-b border-border/60">
+            <h3 className="text-sm font-semibold">Assistant</h3>
+          </div>
+          <div className="p-3 space-y-3 overflow-auto">
+            {analyzing && (
+              <Card className="rounded-xl border-border/60">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm">Analyzing your audio…</CardTitle>
+                  <CardDescription>Detecting levels, clarity and structure.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Progress value={analysisProgress} className="h-2" />
+                  <div className="mt-3 space-y-2 animate-pulse">
+                    <div className="h-3 w-4/5 rounded bg-muted" />
+                    <div className="h-3 w-3/5 rounded bg-muted" />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {!analyzing && suggestions.length > 0 && (
+              <div className="space-y-3">
+                {suggestions.map((s) => (
+                  <Card key={s.id} className="rounded-xl border-border/60">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm">{s.title}</CardTitle>
+                      <CardDescription>{s.desc}</CardDescription>
+                    </CardHeader>
+                    {s.action && (
+                      <CardContent>
+                        <Button size="sm" className="w-full" onClick={() => handleAITool(s.action!.tool)}>
+                          {s.action.label}
+                        </Button>
+                      </CardContent>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="mt-auto">
+            <AIToolsSidebar processingTool={processingAI} onToolClick={handleAITool} />
+          </div>
+        </div>
       </div>
     </div>
   )
