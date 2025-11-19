@@ -13,6 +13,7 @@ import { Select, SelectTrigger, SelectContent, SelectValue, SelectItem } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { useMelodyStore } from '@/lib/melody-store'
 import { createSong, pollForAudio } from '@/lib/musicapi'
+import { generateLyrics } from '@/lib/lyrics'
 import type { ClipSummary } from '@/lib/melody-store'
 
 const styles = ['Afrobeat', 'Amapiano', 'Makossa', 'Soul', 'Hip Hop']
@@ -49,6 +50,9 @@ export default function PromptLabPage() {
   const [weirdness, setWeirdness] = useState(0.5)
   const [instrumental, setInstrumental] = useState(false)
   const [model, setModel] = useState('sonic-v5')
+  const [description, setDescription] = useState('')
+  const [language, setLanguage] = useState('')
+  const [isGeneratingLyrics, setIsGeneratingLyrics] = useState(false)
 
   // Human-readable relative time
   const timeAgo = (iso: string) => {
@@ -62,6 +66,34 @@ export default function PromptLabPage() {
     if (mins < 60) return `${mins}m ago`
     if (hours < 24) return `${hours}h ago`
     return `${days}d ago`
+  }
+
+  const handleGenerateLyrics = async () => {
+    try {
+      setIsGeneratingLyrics(true)
+      setError(null)
+      const { lyrics } = await generateLyrics({
+        description: description || `${style} ${tags || ''} ${prompt || ''}`.trim(),
+        style,
+        tags,
+        language,
+      })
+      setPrompt(lyrics)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to generate lyrics')
+    } finally {
+      setIsGeneratingLyrics(false)
+    }
+  }
+
+  const handleOneClickCompose = async () => {
+    // If no lyrics yet, generate from description first, then call the normal generate handler
+    if (!prompt.trim()) {
+      await handleGenerateLyrics()
+    }
+    // Submit the form to create music
+    const fakeEvent = { preventDefault: () => {} } as unknown as React.FormEvent
+    await handleGenerate(fakeEvent)
   }
 
   // Sync playing indicator with persisted store (component scope)
@@ -145,6 +177,39 @@ export default function PromptLabPage() {
         </CardHeader>
         <CardContent>
           <form className="space-y-6" onSubmit={handleGenerate}>
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="md:col-span-2 space-y-2">
+                <Label className="text-sm text-foreground">Description (what should the song be about?)</Label>
+                <Textarea
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="e.g. Uplifting afro-fusion about starry nights in Cameroon, hopeful vibe"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm text-foreground">Language (optional)</Label>
+                <Select value={language} onValueChange={(v) => setLanguage(v)}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select language" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="english">English</SelectItem>
+                    <SelectItem value="french">French</SelectItem>
+                    <SelectItem value="pidgin">Pidgin</SelectItem>
+                  </SelectContent>
+                </Select>
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" className="flex-1" onClick={handleGenerateLyrics} disabled={isGeneratingLyrics}>
+                    {isGeneratingLyrics ? 'Generating…' : 'Generate Lyrics'}
+                  </Button>
+                  <Button type="button" className="flex-1" onClick={handleOneClickCompose} disabled={isGenerating || isGeneratingLyrics}>
+                    One‑click Compose
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">Gemini will draft lyrics from your description. You can edit before generating audio.</p>
+              </div>
+            </div>
             <div className="space-y-2">
               <Label className="text-sm text-foreground">Lyrics</Label>
               <Textarea
