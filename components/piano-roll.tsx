@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 
 const NOTES = [
   'C4', 'C#4', 'D4', 'D#4', 'E4', 'F4', 'F#4', 'G4', 'G#4', 'A4', 'A#4', 'B4',
@@ -23,6 +23,38 @@ export function PianoRoll({
   const totalWidth = steps * cellPx
   const isSharp = (n: string) => n.includes('#')
   const isBar = (idx: number) => idx % 8 === 0 // every 4 beats if 0.5s ~ 1 beat at 120bpm
+  const acRef = useRef<AudioContext | null>(null)
+  const [lastKey, setLastKey] = useState<string | null>(null)
+
+  const noteToFreq = (note: string) => {
+    const A4 = 440
+    const map = { C: -9, 'C#': -8, Db: -8, D: -7, 'D#': -6, Eb: -6, E: -5, F: -4, 'F#': -3, Gb: -3, G: -2, 'G#': -1, Ab: -1, A: 0, 'A#': 1, Bb: 1, B: 2 } as Record<string, number>
+    const m = note.match(/^([A-G]#?)(\d)$/)
+    if (!m) return A4
+    const n = m[1]
+    const o = Number(m[2])
+    const semisFromA4 = (o - 4) * 12 + (map[n] ?? 0)
+    return A4 * Math.pow(2, semisFromA4 / 12)
+  }
+
+  const ping = (note: string) => {
+    if (typeof window === 'undefined') return
+    if (!acRef.current) acRef.current = new (window.AudioContext || (window as any).webkitAudioContext)()
+    const ac = acRef.current
+    if (!ac) return
+    const osc = ac.createOscillator()
+    const gain = ac.createGain()
+    osc.type = 'sine'
+    osc.frequency.value = noteToFreq(note)
+    gain.gain.value = 0.001
+    osc.connect(gain)
+    gain.connect(ac.destination)
+    osc.start()
+    const now = ac.currentTime
+    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.01)
+    gain.gain.exponentialRampToValueAtTime(0.00001, now + 0.18)
+    osc.stop(now + 0.2)
+  }
 
   return (
     <div className="h-full flex bg-card">
@@ -38,12 +70,22 @@ export function PianoRoll({
                   : 'bg-secondary text-foreground'
               }`}
               title={note}
+              onClick={() => {
+                const snapped = Math.max(0, Math.min(30, Math.round(currentTime * 2) / 2))
+                onNoteClick(note, snapped)
+                setLastKey(note)
+                ping(note)
+                setTimeout(() => setLastKey((k) => (k === note ? null : k)), 250)
+              }}
             >
               <span className={`${isSharp(note) ? 'opacity-90' : 'opacity-70'}`}>{note}</span>
               {!isSharp(note) && (
                 <span className="absolute left-2 text-[10px] text-muted-foreground/70">
                   {note.replace(/[0-9]/g, '')}
                 </span>
+              )}
+              {lastKey === note && (
+                <span className="pointer-events-none absolute inset-0 animate-ping rounded-sm bg-primary/20" />
               )}
             </div>
           ))}
