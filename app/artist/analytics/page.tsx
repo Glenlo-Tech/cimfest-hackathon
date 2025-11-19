@@ -10,6 +10,15 @@ export default function ArtistAnalyticsPage() {
 
   return (
     <div className="space-y-8">
+      {/* Sticky mobile subheader */}
+      <div className="md:hidden sticky -top-px z-10 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Artist</p>
+            <h2 className="text-base font-semibold">Analytics</h2>
+          </div>
+        </div>
+      </div>
       <div>
         <p className="text-sm uppercase tracking-[0.4em] text-muted-foreground">Insights</p>
         <h1 className="text-3xl font-semibold">Growth dashboard</h1>
@@ -18,7 +27,7 @@ export default function ArtistAnalyticsPage() {
         </p>
       </div>
 
-      <section className="grid gap-6 md:grid-cols-3">
+      <section className="grid gap-4 md:grid-cols-3">
         <Card className="rounded-2xl border-border/50">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">

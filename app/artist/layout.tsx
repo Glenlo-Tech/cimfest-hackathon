@@ -6,7 +6,7 @@ import { MainNav } from '@/components/layout/main-nav'
 import { ArtistSidebar } from '@/components/layout/artist-sidebar'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from '@/components/ui/sheet'
 import { Menu, LayoutDashboard, Sparkles, Radio, BarChart3, ShieldCheck, Music4, Wand2 } from 'lucide-react'
 
 export default function ArtistLayout({ children }: { children: ReactNode }) {
@@ -46,15 +46,16 @@ export default function ArtistLayout({ children }: { children: ReactNode }) {
                     const Icon = l.icon
                     const active = pathname === l.href
                     return (
-                      <Link
-                        key={l.href}
-                        href={l.href}
-                        className={`flex items-center gap-3 rounded-md px-3 py-2 ${
-                          active ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" /> {l.label}
-                      </Link>
+                      <SheetClose asChild key={l.href}>
+                        <Link
+                          href={l.href}
+                          className={`flex items-center gap-3 rounded-md px-3 py-2 ${
+                            active ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4" /> {l.label}
+                        </Link>
+                      </SheetClose>
                     )
                   })}
                 </nav>

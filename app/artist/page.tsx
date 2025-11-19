@@ -27,6 +27,16 @@ export default function ArtistDashboardPage() {
 
   return (
     <div className="space-y-8">
+      {/* Sticky mobile subheader */}
+      <div className="md:hidden sticky -top-px z-10 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Artist</p>
+            <h2 className="text-base font-semibold">Dashboard</h2>
+          </div>
+          <Link href="/artist/create/prompt" className="text-xs text-primary underline">Create</Link>
+        </div>
+      </div>
       <div className="flex flex-col gap-4 rounded-3xl border border-border/60 bg-gradient-to-br from-primary/5 to-background p-8 md:flex-row md:items-center md:justify-between">
         <div className="space-y-3">
           <p className="text-sm uppercase tracking-[0.4em] text-muted-foreground">Artist Dashboard</p>
@@ -51,7 +61,7 @@ export default function ArtistDashboardPage() {
         </div>
       </div>
 
-      <section className="grid gap-6 md:grid-cols-4">
+      <section className="grid gap-4 md:grid-cols-4">
         {stats.map((stat) => (
           <Card key={stat.label} className="rounded-2xl border-border/50">
             <CardHeader>
@@ -64,7 +74,7 @@ export default function ArtistDashboardPage() {
         ))}
       </section>
 
-      <section className="grid gap-6 md:grid-cols-2">
+      <section className="grid gap-4 md:grid-cols-2">
         <Card className="rounded-2xl border-border/50">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>

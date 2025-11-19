@@ -39,6 +39,15 @@ export default function ArtistSecurityPage() {
 
   return (
     <div className="space-y-6">
+      {/* Sticky mobile subheader */}
+      <div className="md:hidden sticky -top-px z-10 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Artist</p>
+            <h2 className="text-base font-semibold">Security</h2>
+          </div>
+        </div>
+      </div>
       <div className="space-y-2">
         <p className="text-sm uppercase tracking-[0.4em] text-muted-foreground">Ownership</p>
         <h1 className="text-3xl font-semibold">Security Center</h1>
