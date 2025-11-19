@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { PlayCircle, ShieldCheck, Clock, Heart, Share2 } from 'lucide-react'
+import { PlayCircle, PauseCircle, ShieldCheck, Clock, Heart, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { TrackSummary } from '@/lib/melody-store'
 import { useEffect, useRef, useState } from 'react'
@@ -71,9 +71,25 @@ export function TrackCard({ track, onPromote, variant = 'default' }: TrackCardPr
             fill
             className="object-cover"
           />
+          {isPlaying && (
+            <div className="absolute inset-0 flex items-end justify-center gap-[2px] pb-1 bg-black/30">
+              <span className="w-[2px] h-2 bg-white/80 animate-bounce" style={{ animationDelay: '0ms' }} />
+              <span className="w-[2px] h-3 bg-white/80 animate-bounce" style={{ animationDelay: '120ms' }} />
+              <span className="w-[2px] h-2.5 bg-white/80 animate-bounce" style={{ animationDelay: '240ms' }} />
+            </div>
+          )}
         </div>
         <div className="flex flex-1 min-w-0 flex-col gap-1">
-          <h4 className="text-sm font-semibold truncate">{track.title}</h4>
+          <h4 className="text-sm font-semibold truncate inline-flex items-center gap-2">
+            {track.title}
+            {isPlaying && (
+              <span className="inline-flex items-end gap-[2px]" aria-label="Playing" title="Playing">
+                <span className="w-[2px] h-2 bg-primary animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-[2px] h-3 bg-primary animate-bounce" style={{ animationDelay: '120ms' }} />
+                <span className="w-[2px] h-2.5 bg-primary animate-bounce" style={{ animationDelay: '240ms' }} />
+              </span>
+            )}
+          </h4>
           {artist && (
             <Link
               href={`/artist/${artist.id}`}
@@ -91,7 +107,7 @@ export function TrackCard({ track, onPromote, variant = 'default' }: TrackCardPr
           </span>
         </div>
         <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={togglePlay} disabled={!track.audioUrl} aria-label={isPlaying ? 'Pause' : 'Play'}>
-          <PlayCircle className="h-4 w-4" />
+          {isPlaying ? <PauseCircle className="h-4 w-4" /> : <PlayCircle className="h-4 w-4" />}
         </Button>
         <audio ref={audioRef} src={track.audioUrl || ''} onEnded={() => { setIsPlaying(false); if (currentPlayingKey === key) setCurrentPlayingKey(undefined) }} preload="none" />
       </div>
@@ -110,13 +126,29 @@ export function TrackCard({ track, onPromote, variant = 'default' }: TrackCardPr
           />
           <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
             <Button size="sm" variant="secondary" className="h-10 w-10 rounded-full p-0" onClick={togglePlay} disabled={!track.audioUrl} aria-label={isPlaying ? 'Pause' : 'Play'}>
-              <PlayCircle className="h-5 w-5" />
+              {isPlaying ? <PauseCircle className="h-5 w-5" /> : <PlayCircle className="h-5 w-5" />}
             </Button>
           </div>
+          {isPlaying && (
+            <div className="pointer-events-none absolute inset-x-1 bottom-1 flex items-end justify-center gap-[2px]">
+              <span className="w-[2px] h-2 bg-white/80 animate-bounce" style={{ animationDelay: '0ms' }} />
+              <span className="w-[2px] h-3 bg-white/80 animate-bounce" style={{ animationDelay: '120ms' }} />
+              <span className="w-[2px] h-2.5 bg-white/80 animate-bounce" style={{ animationDelay: '240ms' }} />
+            </div>
+          )}
         </div>
         <div className="flex flex-1 min-w-0 flex-col gap-2">
           <div>
-            <h4 className="text-lg font-semibold mb-1">{track.title}</h4>
+            <h4 className="text-lg font-semibold mb-1 inline-flex items-center gap-2">
+              {track.title}
+              {isPlaying && (
+                <span className="inline-flex items-end gap-[2px]" aria-label="Playing" title="Playing">
+                  <span className="w-[2px] h-2 bg-primary animate-bounce" style={{ animationDelay: '0ms' }} />
+                  <span className="w-[2px] h-3 bg-primary animate-bounce" style={{ animationDelay: '120ms' }} />
+                  <span className="w-[2px] h-2.5 bg-primary animate-bounce" style={{ animationDelay: '240ms' }} />
+                </span>
+              )}
+            </h4>
             {artist && (
               <Link
                 href={`/artist/${artist.id}`}
