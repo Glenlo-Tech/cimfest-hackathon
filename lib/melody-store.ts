@@ -25,6 +25,7 @@ export interface PromptRequest {
   imageUrl?: string
   lyrics?: string
   clips?: ClipSummary[]
+  archived?: boolean
 }
 
 export interface Artist {
@@ -80,6 +81,10 @@ interface MelodyState {
     lyrics?: string,
     clips?: ClipSummary[]
   ) => void
+  archivePrompt: (id: string, archived: boolean) => void
+  removePrompt: (id: string) => void
+  currentPlayingKey?: string
+  setCurrentPlayingKey: (key: string | undefined) => void
   tracks: TrackSummary[]
   addTrack: (track: Omit<TrackSummary, 'id' | 'createdAt' | 'likes' | 'plays' | 'shares' | 'bookings'>) => TrackSummary
   updateTrack: (id: string, updates: Partial<TrackSummary>) => void
@@ -631,6 +636,7 @@ export const useMelodyStore = create<MelodyState>()(
           duration: payload.duration,
           createdAt: new Date().toISOString(),
           status: 'processing',
+          archived: false,
         }
         set((state) => ({ promptHistory: [newPrompt, ...state.promptHistory] }))
         return newPrompt
@@ -650,6 +656,16 @@ export const useMelodyStore = create<MelodyState>()(
               : prompt
           ),
         })),
+      archivePrompt: (id, archived) =>
+        set((state) => ({
+          promptHistory: state.promptHistory.map((p) => (p.id === id ? { ...p, archived } : p)),
+        })),
+      removePrompt: (id) =>
+        set((state) => ({
+          promptHistory: state.promptHistory.filter((p) => p.id !== id),
+        })),
+      currentPlayingKey: undefined,
+      setCurrentPlayingKey: (key) => set({ currentPlayingKey: key }),
       tracks: defaultTracks,
       addTrack: (payload) => {
         const newTrack: TrackSummary = {
@@ -704,6 +720,7 @@ export const useMelodyStore = create<MelodyState>()(
         promptHistory: state.promptHistory,
         tracks: state.tracks,
         analytics: state.analytics,
+        currentPlayingKey: state.currentPlayingKey,
       }),
       onRehydrateStorage: () => (state) => {
         if (state?.tracks) {

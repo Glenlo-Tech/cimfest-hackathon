@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Sparkles, Music3, TimerReset, Gauge, Loader2, Play, Pause, Download as DownloadIcon } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -32,6 +32,10 @@ export default function PromptLabPage() {
   const [lyricsByRequestId, setLyricsByRequestId] = useState<Record<string, string | undefined>>({})
   const [clipsByRequestId, setClipsByRequestId] = useState<Record<string, ClipSummary[] | undefined>>({})
   const [playingClipKey, setPlayingClipKey] = useState<string | null>(null)
+  const globalPlayingKey = useMelodyStore((s) => s.currentPlayingKey)
+  const setGlobalPlayingKey = useMelodyStore((s) => s.setCurrentPlayingKey)
+  const archivePrompt = useMelodyStore((s) => s.archivePrompt)
+  const removePrompt = useMelodyStore((s) => s.removePrompt)
   const [previewClip, setPreviewClip] = useState<ClipSummary | null>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [previewProgress, setPreviewProgress] = useState(0)
@@ -45,6 +49,20 @@ export default function PromptLabPage() {
   const [weirdness, setWeirdness] = useState(0.5)
   const [instrumental, setInstrumental] = useState(false)
   const [model, setModel] = useState('sonic-v5')
+
+  // Human-readable relative time
+  const timeAgo = (iso: string) => {
+    const now = Date.now()
+    const then = new Date(iso).getTime()
+    const diff = Math.max(0, now - then)
+    const mins = Math.floor(diff / 60000)
+    const hours = Math.floor(mins / 60)
+    const days = Math.floor(hours / 24)
+    if (mins < 1) return 'just now'
+    if (mins < 60) return `${mins}m ago`
+    if (hours < 24) return `${hours}h ago`
+    return `${days}d ago`
+  }
 
   const handleGenerate = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -66,6 +84,26 @@ export default function PromptLabPage() {
         make_instrumental: instrumental,
         mv: model,
       }
+
+  // keep playing indicator in sync with persisted store
+  useEffect(() => {
+    if (globalPlayingKey) {
+      setPlayingClipKey(globalPlayingKey)
+    }
+  }, [globalPlayingKey])
+
+  function timeAgo(iso: string) {
+    const now = Date.now()
+    const then = new Date(iso).getTime()
+    const diff = Math.max(0, now - then)
+    const mins = Math.floor(diff / 60000)
+    const hours = Math.floor(mins / 60)
+    const days = Math.floor(hours / 24)
+    if (mins < 1) return 'just now'
+    if (mins < 60) return `${mins}m ago`
+    if (hours < 24) return `${hours}h ago`
+    return `${days}d ago`
+  }
       const { task_id } = await createSong(payload)
 
       // Poll for audio/image
@@ -231,11 +269,31 @@ export default function PromptLabPage() {
               key={item.id}
               className="flex flex-col gap-2 rounded-2xl border border-border/60 bg-card/60 p-4 md:flex-row md:items-center md:justify-between"
             >
-              <div>
+              <div className="flex w-full items-start justify-between gap-3">
                 <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">{item.style}</p>
+                <div className="shrink-0 space-x-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => archivePrompt(item.id, !item.archived)}
+                  >
+                    {item.archived ? 'Unarchive' : 'Archive'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      if (confirm('Delete this generation? This cannot be undone.')) removePrompt(item.id)
+                    }}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </div>
+              <div className="w-full">
                 <p className="text-base font-semibold">{item.prompt}</p>
                 <p className="text-xs text-muted-foreground">
-                  {item.tempo} BPM · {item.duration}s · {new Date(item.createdAt).toLocaleTimeString()}
+                  {item.tempo} BPM · {item.duration}s · {new Date(item.createdAt).toLocaleTimeString()} • {timeAgo(item.createdAt)}
                 </p>
               </div>
               {item.status === 'ready' && ((item.clips && item.clips.length > 0) || clipsByRequestId[item.id]?.length) ? (
@@ -270,9 +328,11 @@ export default function PromptLabPage() {
                                     }
                                     el.play()
                                     setPlayingClipKey(key)
+                                    setGlobalPlayingKey(key)
                                   } else {
                                     el.pause()
                                     setPlayingClipKey(null)
+                                    setGlobalPlayingKey(undefined)
                                   }
                                 }}
                               >
