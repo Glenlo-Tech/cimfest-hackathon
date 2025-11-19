@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { useMelodyStore } from '@/lib/melody-store'
 import { TrackCard } from '@/components/cards/track-card'
+import { DashboardTour } from '@/components/tours/dashboard-tour'
 
 export default function ArtistDashboardPage() {
   const analytics = useMelodyStore((state) => state.analytics)
@@ -27,6 +28,7 @@ export default function ArtistDashboardPage() {
 
   return (
     <div className="space-y-8">
+      <DashboardTour />
       {/* Sticky mobile subheader */}
       <div className="md:hidden sticky -top-px z-10 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur">
         <div className="flex items-center justify-between">
@@ -46,13 +48,13 @@ export default function ArtistDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button asChild className="gap-2">
+          <Button asChild className="gap-2" id="tour-create-prompt">
             <Link href="/artist/create/prompt">
               Launch Prompt Lab
               <Sparkles className="h-4 w-4" />
             </Link>
           </Button>
-          <Button asChild variant="secondary" className="gap-2">
+          <Button asChild variant="secondary" className="gap-2" id="tour-open-studio">
             <Link href="/artist/create/studio">
               Open Studio
               <ArrowRight className="h-4 w-4" />
@@ -61,7 +63,7 @@ export default function ArtistDashboardPage() {
         </div>
       </div>
 
-      <section className="grid gap-4 md:grid-cols-4">
+      <section id="tour-stats" className="grid gap-4 md:grid-cols-4">
         {stats.map((stat) => (
           <Card key={stat.label} className="rounded-2xl border-border/50">
             <CardHeader>
@@ -75,7 +77,7 @@ export default function ArtistDashboardPage() {
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
-        <Card className="rounded-2xl border-border/50">
+        <Card className="rounded-2xl border-border/50" id="tour-top-tracks">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Top Tracks</CardTitle>
@@ -102,7 +104,7 @@ export default function ArtistDashboardPage() {
               <ShieldCheck className="mb-2 h-5 w-5" />
               2 tracks pending blockchain notarization. Add them now to receive infringement alerts.
             </div>
-            <Button asChild>
+            <Button asChild id="tour-security">
               <Link href="/artist/security">Go to security panel</Link>
             </Button>
           </CardContent>

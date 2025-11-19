@@ -27,7 +27,7 @@ export function ArtistSidebar() {
   const pathname = usePathname()
 
   return (
-    <aside className="hidden w-64 flex-col border-r border-border bg-card/40 p-4 md:flex">
+    <aside id="tour-sidebar-security" className="hidden w-64 flex-col border-r border-border bg-card/40 p-4 md:flex">
       <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-6">
         Artist HQ
       </span>
@@ -39,6 +39,7 @@ export function ArtistSidebar() {
             <Link
               key={link.href}
               href={link.href}
+              id={link.href === '/artist/security' ? 'tour-sidebar-security' : undefined}
               className={`flex items-center gap-3 rounded-xl border px-3 py-2 text-sm transition-colors ${
                 isActive
                   ? 'border-primary/50 bg-primary/10 text-primary'
