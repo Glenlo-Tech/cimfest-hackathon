@@ -9,6 +9,8 @@ import { MainNav } from '@/components/layout/main-nav'
 
 const HeroWave = dynamic(() => import('@/components/landing/hero-wave'), { ssr: false })
 const AIMock = dynamic(() => import('@/components/landing/ai-mock'), { ssr: false })
+const ParallaxBlobs = dynamic(() => import('@/components/landing/parallax-blobs'), { ssr: false })
+const DiscoverGrid = dynamic(() => import('@/components/landing/discover-grid'), { ssr: false })
 
 const featuresCreate = [
   { icon: Sparkles, title: 'Prompt-to-Music Generator' },
@@ -31,11 +33,8 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground">
       <MainNav />
       <main>
-      <section className="relative overflow-hidden px-6 py-20 md:px-20 md:py-28 bg-gradient-to-b from-background via-[#0b0b0c] to-background border-b border-border">
-        <div className="pointer-events-none absolute inset-0 -z-10 opacity-40">
-          <div className="absolute -left-1/4 top-1/3 h-[60vmax] w-[60vmax] rounded-full bg-primary/20 blur-3xl" />
-          <div className="absolute -right-1/4 -top-1/4 h-[60vmax] w-[60vmax] rounded-full bg-accent/20 blur-3xl" />
-        </div>
+      <motion.section className="relative overflow-hidden px-6 py-20 md:px-20 md:py-28 bg-gradient-to-b from-background via-[#0b0b0c] to-background border-b border-border" initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
+        <ParallaxBlobs />
         <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-2">
           <div className="space-y-6">
             <p className="text-sm uppercase tracking-widest text-muted-foreground">Create · Share · Discover</p>
@@ -89,9 +88,9 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </section>
+      </motion.section>
 
-      <section id="create" className="px-6 py-16 md:px-20 md:py-24">
+      <motion.section id="create" className="px-6 py-16 md:px-20 md:py-24" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.5 }}>
         <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-2 md:items-center">
           <div className="relative order-2 md:order-1">
             <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border/60 bg-card/60 shadow-md">
@@ -115,9 +114,9 @@ export default function Home() {
             </Button>
           </div>
         </div>
-      </section>
+      </motion.section>
 
-      <section id="share" className="px-6 py-16 md:px-20 md:py-24 bg-secondary/10 border-t border-border">
+      <motion.section id="share" className="px-6 py-16 md:px-20 md:py-24 bg-secondary/10 border-t border-border" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.5 }}>
         <div className="mx-auto max-w-6xl">
           <div className="space-y-3 text-center">
             <p className="text-sm uppercase tracking-widest text-muted-foreground">Share</p>
@@ -138,9 +137,9 @@ export default function Home() {
             </Button>
           </div>
         </div>
-      </section>
+      </motion.section>
 
-      <section id="discover" className="px-6 py-16 md:px-20 md:py-24">
+      <motion.section id="discover" className="px-6 py-16 md:px-20 md:py-24" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.5 }}>
         <div className="mx-auto max-w-6xl space-y-6">
           <div className="text-center space-y-3">
             <p className="text-sm uppercase tracking-widest text-muted-foreground">Discover</p>
@@ -152,31 +151,16 @@ export default function Home() {
               <button key={g} className="rounded-full border border-border/60 bg-card/40 px-3 py-1 text-xs hover:bg-card">{g}</button>
             ))}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/60">
-                <div className="relative aspect-square w-full">
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-accent/10" />
-                </div>
-                <div className="flex items-center justify-between p-3">
-                  <div>
-                    <p className="text-sm font-semibold">Track #{i + 1}</p>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1"><Flame className="h-3 w-3" /> Trending</p>
-                  </div>
-                  <Button size="sm" variant="outline">Play</Button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <DiscoverGrid />
           <div className="text-center">
             <Button asChild>
               <Link href="/artist">Start Exploring</Link>
             </Button>
           </div>
         </div>
-      </section>
+      </motion.section>
 
-      <section id="protect" className="relative px-6 py-16 md:px-20 md:py-24 bg-gradient-to-b from-[#0b0b0c] via-background to-background border-t border-border">
+      <motion.section id="protect" className="relative px-6 py-16 md:px-20 md:py-24 bg-gradient-to-b from-[#0b0b0c] via-background to-background border-t border-border" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.5 }}>
         <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-2 md:items-center">
           <div className="order-2 md:order-1 space-y-5">
             <p className="text-sm uppercase tracking-widest text-muted-foreground">Protection</p>
@@ -197,7 +181,7 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </section>
+      </motion.section>
 
       <footer className="px-6 py-10 md:px-20 border-t border-border">
         <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-4">
