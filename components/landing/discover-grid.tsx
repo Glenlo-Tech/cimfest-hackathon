@@ -6,22 +6,16 @@ import { Button } from '@/components/ui/button'
 import { Flame, Play } from 'lucide-react'
 import { useMelodyStore, type ClipSummary } from '@/lib/melody-store'
 
-function collectClips(): ClipSummary[] {
-  try {
-    const history = useMelodyStore.getState().promptHistory || []
-    const all = history.flatMap((p) => p.clips || [])
-    // de-duplicate by clip_id, newest first based on history ordering
-    const seen = new Set<string>()
-    const dedup: ClipSummary[] = []
-    for (const c of all) {
-      if (!c?.clip_id || seen.has(c.clip_id)) continue
-      seen.add(c.clip_id)
-      dedup.push(c)
-    }
-    return dedup.slice(0, 9)
-  } catch {
-    return []
+function collectClipsFromHistory(history: any[]): ClipSummary[] {
+  const all = (history || []).flatMap((p) => p?.clips || []) as ClipSummary[]
+  const seen = new Set<string>()
+  const dedup: ClipSummary[] = []
+  for (const c of all) {
+    if (!c?.clip_id || seen.has(c.clip_id)) continue
+    seen.add(c.clip_id)
+    dedup.push(c)
   }
+  return dedup.slice(0, 9)
 }
 
 export default function DiscoverGrid() {
@@ -29,13 +23,13 @@ export default function DiscoverGrid() {
   const isInView = useInView(ref, { margin: '0px 0px -20% 0px', once: true })
   const [ready, setReady] = useState(false)
   const [clips, setClips] = useState<ClipSummary[]>([])
+  const promptHistory = useMelodyStore((s) => s.promptHistory)
 
   useEffect(() => {
-    if (isInView && !ready) {
-      setReady(true)
-      setClips(collectClips())
-    }
-  }, [isInView, ready])
+    if (!isInView) return
+    setReady(true)
+    setClips(collectClipsFromHistory(promptHistory))
+  }, [isInView, promptHistory])
 
   const items = useMemo(() => {
     if (clips.length > 0) return clips
