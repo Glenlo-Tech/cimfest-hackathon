@@ -1,7 +1,14 @@
+'use client'
+
 import Link from 'next/link'
 import { ArrowRight, Sparkles, ShieldCheck, Waves, Compass, Headphones, Mic2, SlidersHorizontal, Music4, Star, Flame, MapPin } from 'lucide-react'
+import { motion } from 'framer-motion'
+import dynamic from 'next/dynamic'
 import { Button } from '@/components/ui/button'
 import { MainNav } from '@/components/layout/main-nav'
+
+const HeroWave = dynamic(() => import('@/components/landing/hero-wave'), { ssr: false })
+const AIMock = dynamic(() => import('@/components/landing/ai-mock'), { ssr: false })
 
 const featuresCreate = [
   { icon: Sparkles, title: 'Prompt-to-Music Generator' },
@@ -48,42 +55,35 @@ export default function Home() {
               <Button asChild variant="outline" size="lg" className="gap-2">
                 <Link href="/artist">Listen to Samples</Link>
               </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="lg"
+                className="gap-2"
+                onClick={() => {
+                  const el = document.getElementById('create')
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }}
+              >
+                Scroll to Create
+              </Button>
             </div>
           </div>
           <div className="relative">
             <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-border/50 bg-card/50 shadow-xl">
-              <div className="absolute inset-0">
-                <svg className="h-full w-full" viewBox="0 0 1200 600" preserveAspectRatio="none">
-                  <defs>
-                    <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="hsl(var(--primary))" />
-                      <stop offset="100%" stopColor="hsl(var(--accent))" />
-                    </linearGradient>
-                  </defs>
-                  <g>
-                    {Array.from({ length: 24 }).map((_, i) => (
-                      <path key={i} fill="none" stroke="url(#waveGrad)" strokeOpacity={(0.15 + (i % 6) * 0.1).toFixed(2)} strokeWidth="2"
-                        d={`M0 ${300 + Math.sin(i) * 40} C 200 ${260 + Math.cos(i) * 60}, 400 ${340 - Math.sin(i) * 60}, 600 ${300 + Math.cos(i) * 50} S 1000 ${260 + Math.sin(i) * 60}, 1200 ${300 + Math.cos(i) * 40}`}
-                      >
-                        <animate attributeName="d" dur={`${8 + (i % 6)}s`} repeatCount="indefinite"
-                          values="
-                          M0 300 C 200 260, 400 340, 600 300 S 1000 260, 1200 300;
-                          M0 310 C 200 340, 400 260, 600 305 S 1000 340, 1200 290;
-                          M0 295 C 200 280, 400 320, 600 295 S 1000 280, 1200 305;
-                          M0 300 C 200 260, 400 340, 600 300 S 1000 260, 1200 300
-                          " />
-                      </path>
-                    ))}
-                  </g>
-                </svg>
-              </div>
+              <HeroWave />
+              {/* Overlay HUD */}
               <div className="absolute inset-x-6 bottom-6 space-y-2 rounded-xl border border-border/50 bg-background/70 p-4 backdrop-blur">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>AI Waveform Preview</span>
                   <span>Real‑time Rendering</span>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded bg-muted">
-                  <div className="h-full w-1/3 animate-[progress_3s_linear_infinite] bg-gradient-to-r from-primary to-accent" />
+                  <motion.div
+                    className="h-full w-1/3 bg-gradient-to-r from-primary to-accent"
+                    animate={{ x: ['0%', '200%', '0%'] }}
+                    transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
+                  />
                 </div>
               </div>
             </div>
@@ -95,9 +95,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-2 md:items-center">
           <div className="relative order-2 md:order-1">
             <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border/60 bg-card/60 shadow-md">
-              <div className="absolute inset-0 grid place-items-center text-muted-foreground">
-                <div className="rounded-xl border border-border/60 bg-background/60 px-4 py-2 text-xs">AI Interface Mock</div>
-              </div>
+              <AIMock />
             </div>
           </div>
           <div className="space-y-5 order-1 md:order-2">
