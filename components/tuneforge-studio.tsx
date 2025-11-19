@@ -19,6 +19,7 @@ export interface Track {
   solo: boolean
   color: string
   waveformData: number[]
+  audioUrl?: string
 }
 
 export interface AppState {
@@ -85,6 +86,8 @@ export function TuneForgeStudio() {
   const [selectedNotes, setSelectedNotes] = useState<Array<{ note: string; time: number }>>([])
   const [processingAI, setProcessingAI] = useState<string | null>(null)
   const playbackIntervalRef = useRef<NodeJS.Timeout | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const audioElsRef = useRef<Map<string, HTMLAudioElement>>(new Map())
 
   // Initialize Tone.js
   useEffect(() => {
@@ -125,12 +128,41 @@ export function TuneForgeStudio() {
   const handlePlayPause = useCallback(() => {
     setAppState((prev) => ({ ...prev, isPlaying: !prev.isPlaying }))
     if (!appState.isPlaying) {
-      playTone()
+      // Try to play first available uploaded track; otherwise fallback to tone test
+      const playable = appState.tracks.find((t) => t.audioUrl && !t.muted)
+      if (playable && playable.audioUrl) {
+        let el = audioElsRef.current.get(playable.id)
+        if (!el) {
+          el = new Audio(playable.audioUrl)
+          audioElsRef.current.set(playable.id, el)
+        }
+        el.currentTime = Math.min(el.duration || appState.duration, appState.currentTime)
+        el.volume = Math.max(0, Math.min(1, 1 - Math.abs(playable.volume) / 24))
+        el.play().catch(() => {})
+      } else {
+        playTone()
+      }
+    } else {
+      // Pause any playing audio element
+      const playable = appState.tracks.find((t) => t.audioUrl && !t.muted)
+      if (playable) {
+        const el = audioElsRef.current.get(playable.id)
+        el?.pause()
+      }
     }
-  }, [appState.isPlaying, playTone])
+  }, [appState.isPlaying, playTone, appState.tracks, appState.currentTime])
 
   const handleStop = useCallback(() => {
     setAppState((prev) => ({ ...prev, isPlaying: false, currentTime: 0 }))
+    // Stop and reset audio element if exists
+    const playable = appState.tracks.find((t) => t.audioUrl)
+    if (playable) {
+      const el = audioElsRef.current.get(playable.id)
+      if (el) {
+        el.pause()
+        try { el.currentTime = 0 } catch {}
+      }
+    }
   }, [])
 
   const handleAddTrack = useCallback(() => {
@@ -151,19 +183,41 @@ export function TuneForgeStudio() {
     (trackId: string, updates: Partial<Track>) => {
       setAppState((prev) => ({
         ...prev,
-        tracks: prev.tracks.map((track) =>
-          track.id === trackId ? { ...track, ...updates } : track
-        ),
+        tracks: prev.tracks.map((track) => {
+          if (track.id !== trackId) return track
+          const next = { ...track, ...updates }
+          // If there is an audio element and volume changed, reflect it
+          if (typeof updates.volume === 'number' && next.audioUrl) {
+            const el = audioElsRef.current.get(trackId)
+            if (el) {
+              el.volume = Math.max(0, Math.min(1, 1 - Math.abs(next.volume) / 24))
+            }
+          }
+          return next
+        }),
       }))
     },
     []
   )
 
   const handleRemoveTrack = useCallback((trackId: string) => {
-    setAppState((prev) => ({
-      ...prev,
-      tracks: prev.tracks.filter((track) => track.id !== trackId),
-    }))
+    // Stop and dispose audio element
+    const el = audioElsRef.current.get(trackId)
+    if (el) {
+      try { el.pause() } catch {}
+      audioElsRef.current.delete(trackId)
+    }
+    // Revoke object URL if present
+    setAppState((prev) => {
+      const tr = prev.tracks.find((t) => t.id === trackId)
+      if (tr?.audioUrl?.startsWith('blob:')) {
+        try { URL.revokeObjectURL(tr.audioUrl) } catch {}
+      }
+      return {
+        ...prev,
+        tracks: prev.tracks.filter((track) => track.id !== trackId),
+      }
+    })
   }, [])
 
   const handleZoom = useCallback((factor: number) => {
@@ -175,12 +229,65 @@ export function TuneForgeStudio() {
 
   const handleSeek = useCallback((time: number) => {
     setAppState((prev) => ({ ...prev, currentTime: time }))
+    // If audio is playing, seek it as well
+    const playable = appState.tracks.find((t) => t.audioUrl && !t.muted)
+    if (playable) {
+      const el = audioElsRef.current.get(playable.id)
+      if (el && !el.paused) {
+        try { el.currentTime = time } catch {}
+      }
+    }
   }, [])
 
   const handleAITool = useCallback(async (tool: string) => {
     setProcessingAI(tool)
-    // Simulate AI processing
-    await new Promise((resolve) => setTimeout(resolve, 2000))
+    // Simulate AI processing with visible state changes
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    setAppState((prev) => {
+      const next = { ...prev }
+      if (tool === 'auto-mix') {
+        // Balance levels based on simple heuristic
+        next.tracks = next.tracks.map((t, idx) => ({
+          ...t,
+          volume: Math.max(-12, Math.min(0, -3 - idx * 2)),
+        }))
+      } else if (tool === 'ai-master') {
+        // Gentle master: bring up quiet tracks slightly
+        next.tracks = next.tracks.map((t) => ({
+          ...t,
+          volume: Math.min(0, t.volume + 1.5),
+        }))
+      } else if (tool === 'clean-vocals') {
+        // Find a likely vocal track and mark cleaned
+        const idx = next.tracks.findIndex((t) => /vocals?/i.test(t.name))
+        if (idx >= 0) {
+          next.tracks[idx] = {
+            ...next.tracks[idx],
+            name: next.tracks[idx].name.replace(/\s*\(Cleaned\)$/i, '') + ' (Cleaned)',
+          }
+        }
+      } else if (tool === 'stem-extraction') {
+        // Duplicate first track into rough stems for demo
+        if (next.tracks.length > 0) {
+          const base = next.tracks[0]
+          const mk = (suffix: string, hueShift: number) => ({
+            ...base,
+            id: `${base.id}-${suffix}-${Date.now()}`,
+            name: `${base.name} • ${suffix}`,
+            color: `hsl(${(Math.random() * 360 + hueShift) % 360}, 70%, 50%)`,
+            volume: suffix === 'Vocals' ? -2 : -6,
+            waveformData: generateWaveformData(Math.random()),
+          })
+          next.tracks = [
+            base,
+            mk('Vocals', 20),
+            mk('Drums', 120),
+            mk('Instruments', 220),
+          ]
+        }
+      }
+      return next
+    })
     setProcessingAI(null)
   }, [])
 
@@ -206,7 +313,7 @@ export function TuneForgeStudio() {
             <Music className="w-6 h-6 text-primary-foreground" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">TuneForge Studio</h1>
+            <h1 className="text-xl font-bold text-foreground">Mix Studio</h1>
             <p className="text-xs text-muted-foreground">Professional DAW</p>
           </div>
         </div>
@@ -215,13 +322,60 @@ export function TuneForgeStudio() {
             size="sm"
             variant="outline"
             className="gap-2"
-            onClick={() => {
-              /* File upload logic */
-            }}
+            onClick={() => fileInputRef.current?.click()}
           >
             <Upload className="w-4 h-4" />
             Upload
           </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="audio/*"
+            className="hidden"
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              if (!file) return
+              try {
+                const arrayBuffer = await file.arrayBuffer()
+                const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)()
+                const audioBuf = await audioCtx.decodeAudioData(arrayBuffer)
+                // Compute simple peak waveform
+                const chData = audioBuf.getChannelData(0)
+                const samples = 256
+                const block = Math.floor(chData.length / samples) || 1
+                const peaks: number[] = []
+                for (let i = 0; i < samples; i++) {
+                  let sum = 0
+                  for (let j = 0; j < block; j++) {
+                    const v = chData[i * block + j] || 0
+                    sum += Math.abs(v)
+                  }
+                  peaks.push(Math.min(1, sum / block * 2))
+                }
+                const url = URL.createObjectURL(file)
+                const newTrack: Track = {
+                  id: `upload-${Date.now()}`,
+                  name: file.name.replace(/\.[^.]+$/, ''),
+                  volume: -3,
+                  pan: 0,
+                  muted: false,
+                  solo: false,
+                  color: `hsl(${Math.random() * 360}, 70%, 50%)`,
+                  waveformData: peaks,
+                  audioUrl: url,
+                }
+                setAppState((prev) => ({
+                  ...prev,
+                  duration: Math.max(prev.duration, Math.ceil(audioBuf.duration)),
+                  tracks: [...prev.tracks, newTrack],
+                }))
+              } catch (err) {
+                // noop for demo
+              } finally {
+                if (fileInputRef.current) fileInputRef.current.value = ''
+              }
+            }}
+          />
         </div>
       </header>
 
