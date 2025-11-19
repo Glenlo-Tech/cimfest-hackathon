@@ -21,7 +21,7 @@ export function MainNav() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2 font-semibold">
           <Music3 className="h-6 w-6 text-primary" />
-          Melody Matrix
+          Meltrix
         </Link>
         {/* Desktop nav */}
         <nav className="hidden md:flex items-center gap-6 text-sm">
@@ -58,7 +58,7 @@ export function MainNav() {
                 <SheetHeader>
                   <SheetTitle className="flex items-center gap-2">
                     <Music3 className="h-5 w-5 text-primary" />
-                    Melody Matrix
+                    Meltrix
                   </SheetTitle>
                 </SheetHeader>
                 <div className="flex flex-col gap-4 p-4">

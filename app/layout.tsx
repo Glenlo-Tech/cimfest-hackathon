@@ -3,7 +3,7 @@ import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Melody Matrix · Create · Share · Discover',
+  title: 'Meltrix · Create · Share · Discover',
   description:
     'AI-assisted music creation platform for emerging artists to compose, share, discover, and protect their work.',
   generator: 'glenzzy',
