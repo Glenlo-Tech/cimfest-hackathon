@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Sparkles, Music3, TimerReset, Gauge, Loader2, Play, Pause, Download as DownloadIcon } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -58,6 +59,22 @@ export default function PromptLabPage() {
   const [description, setDescription] = useState('')
   const [language, setLanguage] = useState('')
   const [isGeneratingLyrics, setIsGeneratingLyrics] = useState(false)
+  const loadingMessages = [
+    'Warming up the band…',
+    'Laying down the groove…',
+    'Cooking the melody…',
+    'Tuning the mix…',
+    'Almost there…',
+  ]
+  const [loadingMsgIndex, setLoadingMsgIndex] = useState(0)
+  useEffect(() => {
+    if (!isGenerating) return
+    setLoadingMsgIndex(0)
+    const id = setInterval(() => {
+      setLoadingMsgIndex((i) => (i + 1) % loadingMessages.length)
+    }, 1400)
+    return () => clearInterval(id)
+  }, [isGenerating])
 
   // Human-readable relative time
   const timeAgo = (iso: string) => {
@@ -324,14 +341,56 @@ export default function PromptLabPage() {
       {isGenerating && (
         <Card className="rounded-2xl border-border/50">
           <CardContent className="p-6">
-            <div className="animate-pulse space-y-4">
-              <div className="h-4 w-1/3 rounded bg-muted" />
-              <div className="h-24 w-full rounded bg-muted" />
-              <div className="flex gap-3">
-                <div className="h-10 w-24 rounded bg-muted" />
-                <div className="h-10 w-24 rounded bg-muted" />
+            <div className="grid gap-6 sm:grid-cols-2">
+              {/* Animated Wave / Bars */}
+              <div className="relative h-40 rounded-xl border border-border/60 bg-card/50 overflow-hidden">
+                <div className="absolute inset-0 flex items-end justify-center gap-1 px-6">
+                  {Array.from({ length: 24 }).map((_, i) => (
+                    <motion.span
+                      key={i}
+                      className="w-[6px] rounded-sm bg-primary/80"
+                      initial={{ scaleY: 0.2, opacity: 0.6 }}
+                      animate={{
+                        scaleY: [0.3, 1, 0.4, 0.9, 0.35],
+                        opacity: [0.6, 1, 0.7, 1, 0.6],
+                      }}
+                      transition={{ duration: 1.8, repeat: Infinity, delay: (i % 8) * 0.08 }}
+                      style={{ height: `${8 + ((i * 11) % 54)}px` }}
+                    />
+                  ))}
+                </div>
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
               </div>
-              <p className="text-sm text-muted-foreground">Generating... This may take a minute.</p>
+
+              {/* Rotating Messages + Subtle Motion */}
+              <div className="flex flex-col items-start justify-center gap-4">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-2">Generating</p>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={loadingMsgIndex}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.35 }}
+                      className="text-lg font-semibold"
+                    >
+                      {loadingMessages[loadingMsgIndex]}
+                    </motion.div>
+                  </AnimatePresence>
+                  <p className="mt-1 text-sm text-muted-foreground">Hold on tight — your track will be ready shortly.</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <motion.span
+                      key={i}
+                      className="h-2 w-2 rounded-full bg-primary/80"
+                      animate={{ opacity: [0.4, 1, 0.4] }}
+                      transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>
