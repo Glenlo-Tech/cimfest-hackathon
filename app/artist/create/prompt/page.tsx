@@ -43,6 +43,11 @@ export default function PromptLabPage() {
   const [previewDuration, setPreviewDuration] = useState(0)
   const [previewVolume, setPreviewVolume] = useState<number[]>([0.8])
   const [previewLoop, setPreviewLoop] = useState(false)
+  const [bufferingKey, setBufferingKey] = useState<string | null>(null)
+  const [progressByKey, setProgressByKey] = useState<Record<string, number>>({})
+  const [durationByKey, setDurationByKey] = useState<Record<string, number>>({})
+  const [volumeByKey, setVolumeByKey] = useState<Record<string, number>>({})
+  const [rateByKey, setRateByKey] = useState<Record<string, number>>({})
   const [title, setTitle] = useState('')
   const [tags, setTags] = useState('')
   const [negativeTags, setNegativeTags] = useState('')
@@ -308,7 +313,7 @@ export default function PromptLabPage() {
                 {error}
               </div>
             )}
-            <Button type="submit" className="gap-2" disabled={isGenerating}>
+            <Button type="submit" className="gap-2 cursor-pointer" disabled={isGenerating}>
               {isGenerating && <Loader2 className="h-4 w-4 animate-spin" />}
               Generate Audio
             </Button>
@@ -408,17 +413,54 @@ export default function PromptLabPage() {
                                       const other = document.getElementById(`audio-${playingClipKey.split(':')[0]}-${playingClipKey.split(':')[1]}`) as HTMLAudioElement | null
                                       other?.pause()
                                     }
-                                    el.play()
-                                    setPlayingClipKey(key)
-                                    setGlobalPlayingKey(key)
+                                    // apply saved volume/rate
+                                    const vol = volumeByKey[key] ?? 0.9
+                                    const rate = rateByKey[key] ?? 1
+                                    el.volume = vol
+                                    el.playbackRate = rate
+                                    const startPlay = () => {
+                                      setBufferingKey(key)
+                                      const p = el.play()
+                                      if (p && typeof p.then === 'function') {
+                                        p.then(() => {
+                                          setBufferingKey((k) => (k === key ? null : k))
+                                          setPlayingClipKey(key)
+                                          setGlobalPlayingKey(key)
+                                        }).catch(() => {
+                                          setBufferingKey((k) => (k === key ? null : k))
+                                        })
+                                      } else {
+                                        setPlayingClipKey(key)
+                                        setGlobalPlayingKey(key)
+                                      }
+                                    }
+                                    if (el.readyState < 2) {
+                                      // Ensure media is (re)loaded, then start on canplay
+                                      const onCanPlay = () => {
+                                        el.removeEventListener('canplay', onCanPlay)
+                                        startPlay()
+                                      }
+                                      el.addEventListener('canplay', onCanPlay, { once: true })
+                                      try { el.load() } catch {}
+                                      setBufferingKey(key)
+                                    } else {
+                                      startPlay()
+                                    }
                                   } else {
                                     el.pause()
                                     setPlayingClipKey(null)
                                     setGlobalPlayingKey(undefined)
+                                    setBufferingKey((k) => (k === key ? null : k))
                                   }
                                 }}
                               >
-                                {isPlaying ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6" />}
+                                {bufferingKey === key && !isPlaying ? (
+                                  <Loader2 className="h-6 w-6 animate-spin" />
+                                ) : isPlaying ? (
+                                  <Pause className="h-6 w-6" />
+                                ) : (
+                                  <Play className="h-6 w-6" />
+                                )}
                               </Button>
                             </div>
                           </div>
@@ -452,7 +494,94 @@ export default function PromptLabPage() {
                               </Button>
                             </div>
                           </div>
-                          <audio id={audioId} src={clip.audio_url || ''} preload="none" onEnded={() => setPlayingClipKey(null)} />
+                          {/* Inline Controls */}
+                          <div className="border-t border-border/60 px-3 pb-3">
+                            <div className="flex items-center gap-3 pt-2">
+                              <div className="flex-1">
+                                <Slider
+                                  value={[Math.min(progressByKey[key] ?? 0, durationByKey[key] ?? 0)]}
+                                  min={0}
+                                  max={durationByKey[key] ?? 0}
+                                  step={0.1}
+                                  onValueChange={(v) => {
+                                    const el = document.getElementById(audioId) as HTMLAudioElement | null
+                                    if (el && typeof v[0] === 'number') {
+                                      el.currentTime = v[0]
+                                      setProgressByKey((prev) => ({ ...prev, [key]: v[0] }))
+                                    }
+                                  }}
+                                />
+                              </div>
+                              <div className="w-24 text-right text-[11px] text-muted-foreground">
+                                {(durationByKey[key] ?? 0) > 0
+                                  ? `${Math.floor(progressByKey[key] ?? 0)}s / ${Math.floor(durationByKey[key] ?? 0)}s`
+                                  : '0s / 0s'}
+                              </div>
+                            </div>
+                            <div className="mt-2 flex items-center gap-3">
+                              <Label className="text-xs">Vol</Label>
+                              <div className="flex-1">
+                                <Slider
+                                  value={[volumeByKey[key] ?? 0.9]}
+                                  min={0}
+                                  max={1}
+                                  step={0.05}
+                                  onValueChange={(v) => {
+                                    setVolumeByKey((prev) => ({ ...prev, [key]: v[0] ?? 0.9 }))
+                                    const el = document.getElementById(audioId) as HTMLAudioElement | null
+                                    if (el && typeof v[0] === 'number') el.volume = v[0]
+                                  }}
+                                />
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Label className="text-xs">Speed</Label>
+                                <Select
+                                  value={String(rateByKey[key] ?? 1)}
+                                  onValueChange={(val) => {
+                                    const rate = Number(val) || 1
+                                    setRateByKey((prev) => ({ ...prev, [key]: rate }))
+                                    const el = document.getElementById(audioId) as HTMLAudioElement | null
+                                    if (el) el.playbackRate = rate
+                                  }}
+                                >
+                                  <SelectTrigger className="h-8 w-24">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="0.75">0.75×</SelectItem>
+                                    <SelectItem value="1">1×</SelectItem>
+                                    <SelectItem value="1.25">1.25×</SelectItem>
+                                    <SelectItem value="1.5">1.5×</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+                          </div>
+                          <audio
+                            id={audioId}
+                            src={clip.audio_url || ''}
+                            preload="metadata"
+                            playsInline
+                            onLoadedMetadata={(e) => {
+                              const d = e.currentTarget.duration || 0
+                              setDurationByKey((prev) => ({ ...prev, [key]: d }))
+                            }}
+                            onTimeUpdate={(e) => {
+                              const el = e.currentTarget
+                              setProgressByKey((prev) => ({ ...prev, [key]: el.currentTime }))
+                              if (!durationByKey[key] && el.duration) {
+                                setDurationByKey((prev) => ({ ...prev, [key]: el.duration }))
+                              }
+                            }}
+                            onWaiting={() => setBufferingKey(key)}
+                            onCanPlay={() => setBufferingKey((k) => (k === key ? null : k))}
+                            onPlaying={() => setBufferingKey((k) => (k === key ? null : k))}
+                            onEnded={() => {
+                              setPlayingClipKey(null)
+                              setGlobalPlayingKey(undefined)
+                              setBufferingKey((k) => (k === key ? null : k))
+                            }}
+                          />
                         </div>
                       )
                     })}
