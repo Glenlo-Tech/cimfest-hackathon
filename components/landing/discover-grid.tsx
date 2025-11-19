@@ -5,7 +5,7 @@ import { motion, useInView } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Flame, Play, Pause } from 'lucide-react'
 import { useMelodyStore, type ClipSummary } from '@/lib/melody-store'
-import { DISCOVER_ITEMS } from '@/components/landing/discover-data'
+import { DISCOVER_ITEMS, getDiscoverItemsShuffled } from '@/components/landing/discover-data'
 
 function collectClipsFromHistory(history: any[]): ClipSummary[] {
   const all = (history || []).flatMap((p) => p?.clips || []) as ClipSummary[]
@@ -31,7 +31,7 @@ export default function DiscoverGrid() {
     if (!isInView) return
     setReady(true)
     if (DISCOVER_ITEMS.length > 0) {
-      setClips(DISCOVER_ITEMS as any)
+      setClips(getDiscoverItemsShuffled() as any)
     } else {
       setClips(collectClipsFromHistory(promptHistory))
     }
@@ -100,7 +100,27 @@ export default function DiscoverGrid() {
               {playingId === clip.clip_id ? 'Pause' : 'Play'}
             </Button>
           </div>
-          <audio id={`disc-audio-${clip.clip_id}`} src={clip.audio_url || ''} preload="none" onEnded={() => setPlayingId(null)} />
+          <audio
+            id={`disc-audio-${clip.clip_id}`}
+            src={clip.audio_url || ''}
+            preload="none"
+            onEnded={() => {
+              // auto-advance to next playable item
+              const idx = items.findIndex((c) => c.clip_id === clip.clip_id)
+              for (let n = idx + 1; n < items.length; n++) {
+                const next = items[n]
+                if (next?.audio_url) {
+                  const nextEl = document.getElementById(`disc-audio-${next.clip_id}`) as HTMLAudioElement | null
+                  if (nextEl) {
+                    nextEl.play().catch(() => {})
+                    setPlayingId(next.clip_id)
+                  }
+                  break
+                }
+              }
+              if (playingId === clip.clip_id) setPlayingId(null)
+            }}
+          />
         </motion.div>
       ))}
     </div>
