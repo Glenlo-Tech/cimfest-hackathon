@@ -109,6 +109,9 @@ export function TrackCard({ track, onPromote, variant = 'default' }: TrackCardPr
         <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={togglePlay} disabled={!track.audioUrl} aria-label={isPlaying ? 'Pause' : 'Play'}>
           {isPlaying ? <PauseCircle className="h-4 w-4" /> : <PlayCircle className="h-4 w-4" />}
         </Button>
+        <Button asChild size="sm" variant="outline" className="h-8">
+          <Link href={`/support/${artist.id}`}>Support</Link>
+        </Button>
         <audio ref={audioRef} src={track.audioUrl || ''} onEnded={() => { setIsPlaying(false); if (currentPlayingKey === key) setCurrentPlayingKey(undefined) }} preload="none" />
       </div>
     )
@@ -193,7 +196,12 @@ export function TrackCard({ track, onPromote, variant = 'default' }: TrackCardPr
             )}
           </div>
         </div>
-        <audio ref={audioRef} src={track.audioUrl || ''} onEnded={() => { setIsPlaying(false); if (currentPlayingKey === key) setCurrentPlayingKey(undefined) }} preload="none" />
+        <div className="flex flex-col items-end gap-2">
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/support/${artist.id}`}>Support</Link>
+          </Button>
+          <audio ref={audioRef} src={track.audioUrl || ''} onEnded={() => { setIsPlaying(false); if (currentPlayingKey === key) setCurrentPlayingKey(undefined) }} preload="none" />
+        </div>
       </div>
     </div>
   )
