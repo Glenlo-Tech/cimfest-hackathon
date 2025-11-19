@@ -5,6 +5,14 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 
 export type UserRole = 'artist' | 'listener'
 
+export interface ClipSummary {
+  clip_id: string
+  audio_url?: string
+  image_url?: string
+  title?: string
+  tags?: string
+}
+
 export interface PromptRequest {
   id: string
   prompt: string
@@ -14,6 +22,9 @@ export interface PromptRequest {
   createdAt: string
   status: 'draft' | 'processing' | 'ready'
   previewUrl?: string
+  imageUrl?: string
+  lyrics?: string
+  clips?: ClipSummary[]
 }
 
 export interface Artist {
@@ -61,7 +72,14 @@ interface MelodyState {
   setUserRole: (role: UserRole) => void
   promptHistory: PromptRequest[]
   addPromptRequest: (prompt: Omit<PromptRequest, 'id' | 'createdAt' | 'status'>) => PromptRequest
-  updatePromptStatus: (id: string, status: PromptRequest['status'], previewUrl?: string) => void
+  updatePromptStatus: (
+    id: string,
+    status: PromptRequest['status'],
+    previewUrl?: string,
+    imageUrl?: string,
+    lyrics?: string,
+    clips?: ClipSummary[]
+  ) => void
   tracks: TrackSummary[]
   addTrack: (track: Omit<TrackSummary, 'id' | 'createdAt' | 'likes' | 'plays' | 'shares' | 'bookings'>) => TrackSummary
   updateTrack: (id: string, updates: Partial<TrackSummary>) => void
@@ -617,10 +635,19 @@ export const useMelodyStore = create<MelodyState>()(
         set((state) => ({ promptHistory: [newPrompt, ...state.promptHistory] }))
         return newPrompt
       },
-      updatePromptStatus: (id, status, previewUrl) =>
+      updatePromptStatus: (id, status, previewUrl, imageUrl, lyrics, clips) =>
         set((state) => ({
           promptHistory: state.promptHistory.map((prompt) =>
-            prompt.id === id ? { ...prompt, status, previewUrl } : prompt
+            prompt.id === id
+              ? {
+                  ...prompt,
+                  status,
+                  previewUrl: previewUrl ?? prompt.previewUrl,
+                  imageUrl: imageUrl ?? prompt.imageUrl,
+                  lyrics: lyrics ?? prompt.lyrics,
+                  clips: clips ?? prompt.clips,
+                }
+              : prompt
           ),
         })),
       tracks: defaultTracks,

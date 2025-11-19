@@ -13,7 +13,7 @@ import { Select, SelectTrigger, SelectContent, SelectValue, SelectItem } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { useMelodyStore } from '@/lib/melody-store'
 import { createSong, pollForAudio } from '@/lib/musicapi'
-import type { SonicClip } from '@/lib/musicapi'
+import type { ClipSummary } from '@/lib/melody-store'
 
 const styles = ['Afrobeat', 'Amapiano', 'Makossa', 'Soul', 'Hip Hop']
 
@@ -30,9 +30,9 @@ export default function PromptLabPage() {
   const [error, setError] = useState<string | null>(null)
   const [imagesByRequestId, setImagesByRequestId] = useState<Record<string, string | undefined>>({})
   const [lyricsByRequestId, setLyricsByRequestId] = useState<Record<string, string | undefined>>({})
-  const [clipsByRequestId, setClipsByRequestId] = useState<Record<string, SonicClip[] | undefined>>({})
+  const [clipsByRequestId, setClipsByRequestId] = useState<Record<string, ClipSummary[] | undefined>>({})
   const [playingClipKey, setPlayingClipKey] = useState<string | null>(null)
-  const [previewClip, setPreviewClip] = useState<SonicClip | null>(null)
+  const [previewClip, setPreviewClip] = useState<ClipSummary | null>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [previewProgress, setPreviewProgress] = useState(0)
   const [previewDuration, setPreviewDuration] = useState(0)
@@ -73,12 +73,28 @@ export default function PromptLabPage() {
       if (!result?.clips || result.clips.length === 0) {
         throw new Error('Generation in progress or no audio yet. Please try again in a moment.')
       }
-      // Use first clip as previewUrl for quick access
-      updatePromptStatus(request.id, 'ready', result.clips[0].audio_url)
-      setClipsByRequestId((prev) => ({ ...prev, [request.id]: result.clips }))
-      const firstWithImage = result.clips.find((c) => c.image_url)?.image_url
-      if (firstWithImage) setImagesByRequestId((prev) => ({ ...prev, [request.id]: firstWithImage }))
+      // Normalize clips to ClipSummary and persist to store so results survive refresh
+      const normalized: ClipSummary[] = result.clips.map((c) => ({
+        clip_id: c.clip_id,
+        audio_url: c.audio_url,
+        image_url: c.image_url,
+        title: c.title,
+        tags: c.tags,
+      }))
+      const firstAudio = normalized[0]?.audio_url
+      const firstImage = normalized.find((c) => c.image_url)?.image_url
       const lyrics = result.clips.find((c) => c.lyrics)?.lyrics
+      updatePromptStatus(
+        request.id,
+        'ready',
+        firstAudio,
+        firstImage,
+        lyrics,
+        normalized
+      )
+      // Also keep local state for immediate UI without waiting for re-render
+      setClipsByRequestId((prev) => ({ ...prev, [request.id]: normalized }))
+      if (firstImage) setImagesByRequestId((prev) => ({ ...prev, [request.id]: firstImage }))
       if (lyrics) setLyricsByRequestId((prev) => ({ ...prev, [request.id]: lyrics }))
     } catch (e) {
       updatePromptStatus(request.id, 'draft')
@@ -222,10 +238,10 @@ export default function PromptLabPage() {
                   {item.tempo} BPM · {item.duration}s · {new Date(item.createdAt).toLocaleTimeString()}
                 </p>
               </div>
-              {item.status === 'ready' && clipsByRequestId[item.id]?.length ? (
+              {item.status === 'ready' && ((item.clips && item.clips.length > 0) || clipsByRequestId[item.id]?.length) ? (
                 <div className="w-full space-y-3">
                   <div className="grid gap-4 sm:grid-cols-2">
-                    {clipsByRequestId[item.id]!.map((clip) => {
+                    {(item.clips ?? clipsByRequestId[item.id]! ).map((clip) => {
                       const key = `${item.id}:${clip.clip_id}`
                       const audioId = `audio-${item.id}-${clip.clip_id}`
                       const isPlaying = playingClipKey === key
@@ -299,9 +315,9 @@ export default function PromptLabPage() {
                       )
                     })}
                   </div>
-                  {lyricsByRequestId[item.id] && (
+                  {(item.lyrics ?? lyricsByRequestId[item.id]) && (
                     <div className="max-h-48 w-full overflow-auto rounded-xl border border-border/60 bg-card/40 p-3 text-sm leading-relaxed text-foreground">
-                      {lyricsByRequestId[item.id]}
+                      {item.lyrics ?? lyricsByRequestId[item.id]}
                     </div>
                   )}
                 </div>
