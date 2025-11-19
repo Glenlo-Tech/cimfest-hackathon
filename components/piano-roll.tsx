@@ -11,12 +11,16 @@ interface PianoRollProps {
   selectedNotes: Array<{ note: string; time: number }>
   onNoteClick: (note: string, time: number) => void
   currentTime: number
+  quantize?: boolean
+  quantizeStepSec?: number
 }
 
 export function PianoRoll({
   selectedNotes,
   onNoteClick,
   currentTime,
+  quantize = true,
+  quantizeStepSec = 0.5,
 }: PianoRollProps) {
   const cellPx = 32 // pixel width per 1/2 second cell
   const steps = 60 // 30s at 0.5s resolution
@@ -56,6 +60,24 @@ export function PianoRoll({
     osc.stop(now + 0.2)
   }
 
+  const [isPainting, setIsPainting] = useState(false)
+  const paintedRef = useRef<Set<string>>(new Set())
+
+  const snap = (t: number) => {
+    if (!quantize) return t
+    const step = quantizeStepSec
+    return Math.round(t / step) * step
+  }
+
+  const beginPaint = () => {
+    setIsPainting(true)
+    paintedRef.current.clear()
+  }
+  const endPaint = () => {
+    setIsPainting(false)
+    paintedRef.current.clear()
+  }
+
   return (
     <div className="h-full flex bg-card">
       {/* Piano Keys */}
@@ -71,7 +93,7 @@ export function PianoRoll({
               }`}
               title={note}
               onClick={() => {
-                const snapped = Math.max(0, Math.min(30, Math.round(currentTime * 2) / 2))
+                const snapped = Math.max(0, Math.min(30, snap(currentTime)))
                 onNoteClick(note, snapped)
                 setLastKey(note)
                 ping(note)
@@ -93,7 +115,7 @@ export function PianoRoll({
       </div>
 
       {/* Grid & Notes */}
-      <div className="flex-1 overflow-x-auto overflow-y-auto">
+      <div className="flex-1 overflow-x-auto overflow-y-auto" onMouseLeave={endPaint}>
         <div className="relative inline-block" style={{ width: totalWidth }}>
           {/* Playhead */}
           <div
@@ -118,7 +140,30 @@ export function PianoRoll({
                     <div
                       key={`${note}-${timeIndex}`}
                       className={`relative border-r ${isBar(timeIndex) ? 'border-border' : 'border-border/20'} ${bg} cursor-pointer group`}
-                      onClick={() => onNoteClick(note, timeIndex * 0.5)}
+                      onMouseDown={() => {
+                        beginPaint()
+                        const t = snap(timeIndex * 0.5)
+                        const id = `${note}@${t}`
+                        if (!paintedRef.current.has(id)) {
+                          onNoteClick(note, t)
+                          paintedRef.current.add(id)
+                        }
+                      }}
+                      onMouseUp={endPaint}
+                      onMouseEnter={() => {
+                        if (!isPainting) return
+                        const t = snap(timeIndex * 0.5)
+                        const id = `${note}@${t}`
+                        if (!paintedRef.current.has(id)) {
+                          onNoteClick(note, t)
+                          paintedRef.current.add(id)
+                        }
+                      }}
+                      onClick={() => {
+                        // single click fallback when not dragging
+                        if (isPainting) return
+                        onNoteClick(note, snap(timeIndex * 0.5))
+                      }}
                     >
                       {isSelected && (
                         <div className="absolute inset-1 rounded-md bg-primary/90 shadow-lg" />

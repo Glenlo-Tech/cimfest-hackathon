@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button'
 import { Plus, Upload, Music } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
+import { Switch } from '@/components/ui/switch'
+import { Label } from '@/components/ui/label'
 
 export interface Track {
   id: string
@@ -93,6 +95,9 @@ export function TuneForgeStudio() {
   const playbackIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const audioElsRef = useRef<Map<string, HTMLAudioElement>>(new Map())
+  const [quantizeEnabled, setQuantizeEnabled] = useState(true)
+  const [metronomeEnabled, setMetronomeEnabled] = useState(false)
+  const lastBeatIndexRef = useRef<number>(-1)
 
   // Initialize Tone.js
   useEffect(() => {
@@ -103,11 +108,23 @@ export function TuneForgeStudio() {
   useEffect(() => {
     if (appState.isPlaying) {
       playbackIntervalRef.current = setInterval(() => {
-        setAppState((prev) => ({
-          ...prev,
-          currentTime:
-            prev.currentTime + 0.05 >= prev.duration ? 0 : prev.currentTime + 0.05,
-        }))
+        setAppState((prev) => {
+          const nextTime = prev.currentTime + 0.05 >= prev.duration ? 0 : prev.currentTime + 0.05
+          // Metronome tick on beat boundary
+          if (metronomeEnabled) {
+            const beatDur = 60 / prev.tempo
+            const idx = Math.floor(nextTime / beatDur)
+            if (idx !== lastBeatIndexRef.current) {
+              lastBeatIndexRef.current = idx
+              try {
+                const synth = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.03 } }).toDestination()
+                const isBar = idx % 4 === 0
+                synth.triggerAttackRelease(isBar ? 'C6' : 'A5', '16n')
+              } catch {}
+            }
+          }
+          return { ...prev, currentTime: nextTime }
+        })
       }, 50)
     } else {
       if (playbackIntervalRef.current) clearInterval(playbackIntervalRef.current)
@@ -465,10 +482,22 @@ export function TuneForgeStudio() {
 
           {/* Piano Roll */}
           <div className="h-48 bg-card border-t border-border overflow-hidden">
+            <div className="flex items-center gap-4 px-4 py-2 border-b border-border/60 text-xs">
+              <div className="flex items-center gap-2">
+                <Switch id="quantize" checked={quantizeEnabled} onCheckedChange={setQuantizeEnabled} />
+                <Label htmlFor="quantize">Quantize 1/2 beat</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch id="metronome" checked={metronomeEnabled} onCheckedChange={setMetronomeEnabled} />
+                <Label htmlFor="metronome">Metronome</Label>
+              </div>
+            </div>
             <PianoRoll
               selectedNotes={selectedNotes}
               onNoteClick={handleNoteClick}
               currentTime={appState.currentTime}
+              quantize={quantizeEnabled}
+              quantizeStepSec={0.5}
             />
           </div>
         </div>
