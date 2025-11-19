@@ -52,7 +52,7 @@ export default function DiscoverGrid() {
   const cardWhileInView = { opacity: 1, y: 0 }
 
   return (
-    <div ref={ref} className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+    <div ref={ref} className="grid grid-cols-2 gap-3 md:grid-cols-3">
       {items.map((clip, i) => (
         <motion.div
           key={clip.clip_id}

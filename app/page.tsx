@@ -33,18 +33,18 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground">
       <MainNav />
       <main>
-      <motion.section className="relative overflow-hidden px-6 py-20 md:px-20 md:py-28 bg-gradient-to-b from-background via-[#0b0b0c] to-background border-b border-border" initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
+      <motion.section className="relative overflow-hidden px-4 sm:px-6 md:px-20 py-14 sm:py-20 md:py-28 bg-gradient-to-b from-background via-[#0b0b0c] to-background border-b border-border" initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
         <ParallaxBlobs />
-        <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-2">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 sm:gap-10 md:grid-cols-2">
           <div className="space-y-6">
-            <p className="text-sm uppercase tracking-widest text-muted-foreground">Create · Share · Discover</p>
-            <h1 className="text-4xl md:text-6xl font-extrabold leading-tight">
+            <p className="text-xs sm:text-sm uppercase tracking-widest text-muted-foreground">Create · Share · Discover</p>
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold leading-tight">
               Create. Share. Discover.
               <br />
               <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">The Future of African Music</span>
               <br />Starts Here.
             </h1>
-            <p className="text-lg text-muted-foreground">
+            <p className="text-base sm:text-lg text-muted-foreground">
               Generate studio-quality music with AI, protect it with fingerprinting, share with fans, and get discovered globally.
             </p>
             <div className="flex flex-wrap gap-4">
@@ -69,7 +69,7 @@ export default function Home() {
             </div>
           </div>
           <div className="relative">
-            <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-border/50 bg-card/50 shadow-xl">
+            <div className="relative aspect-square w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-border/50 bg-card/50 shadow-xl">
               <HeroWave />
               {/* Overlay HUD */}
               <div className="absolute inset-x-6 bottom-6 z-20 space-y-2 rounded-xl border border-border/50 bg-background/70 p-4 backdrop-blur">
@@ -90,10 +90,10 @@ export default function Home() {
         </div>
       </motion.section>
 
-      <motion.section id="create" className="px-6 py-16 md:px-20 md:py-24" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.5 }}>
-        <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-2 md:items-center">
+      <motion.section id="create" className="px-4 sm:px-6 md:px-20 py-12 sm:py-16 md:py-24" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.5 }}>
+        <div className="mx-auto grid max-w-6xl gap-6 sm:gap-10 md:grid-cols-2 md:items-center">
           <div className="relative order-2 md:order-1">
-            <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border/60 bg-card/60 shadow-md">
+            <div className="relative aspect-video w-full overflow-hidden rounded-xl sm:rounded-2xl border border-border/60 bg-card/60 shadow-md">
               <AIMock />
             </div>
           </div>
@@ -116,14 +116,14 @@ export default function Home() {
         </div>
       </motion.section>
 
-      <motion.section id="share" className="px-6 py-16 md:px-20 md:py-24 bg-secondary/10 border-t border-border" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.5 }}>
+      <motion.section id="share" className="px-4 sm:px-6 md:px-20 py-12 sm:py-16 md:py-24 bg-secondary/10 border-t border-border" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.5 }}>
         <div className="mx-auto max-w-6xl">
           <div className="space-y-3 text-center">
             <p className="text-sm uppercase tracking-widest text-muted-foreground">Share</p>
             <h2 className="text-3xl font-bold">Share Your Sound. Build Your Audience.</h2>
             <p className="mx-auto max-w-3xl text-muted-foreground">Upload or generate tracks, showcase your style, and grow your brand. Fans can listen, like, share, tip, and book you directly from your profile.</p>
           </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+          <div className="mt-8 grid gap-4 grid-cols-2 sm:grid-cols-2 md:grid-cols-4">
             {featuresShare.map((f) => (
               <div key={f.title} className="rounded-2xl border border-border/60 bg-card/60 p-4 text-center">
                 <f.icon className="mx-auto h-6 w-6 text-primary" />
@@ -139,7 +139,7 @@ export default function Home() {
         </div>
       </motion.section>
 
-      <motion.section id="discover" className="px-6 py-16 md:px-20 md:py-24" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.5 }}>
+      <motion.section id="discover" className="px-4 sm:px-6 md:px-20 py-12 sm:py-16 md:py-24" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.5 }}>
         <div className="mx-auto max-w-6xl space-y-6">
           <div className="text-center space-y-3">
             <p className="text-sm uppercase tracking-widest text-muted-foreground">Discover</p>
@@ -160,8 +160,8 @@ export default function Home() {
         </div>
       </motion.section>
 
-      <motion.section id="protect" className="relative px-6 py-16 md:px-20 md:py-24 bg-gradient-to-b from-[#0b0b0c] via-background to-background border-t border-border" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.5 }}>
-        <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-2 md:items-center">
+      <motion.section id="protect" className="relative px-4 sm:px-6 md:px-20 py-12 sm:py-16 md:py-24 bg-gradient-to-b from-[#0b0b0c] via-background to-background border-t border-border" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.5 }}>
+        <div className="mx-auto grid max-w-6xl gap-6 sm:gap-10 md:grid-cols-2 md:items-center">
           <div className="order-2 md:order-1 space-y-5">
             <p className="text-sm uppercase tracking-widest text-muted-foreground">Protection</p>
             <h2 className="text-3xl font-bold">Your Music. Protected.</h2>
@@ -174,7 +174,7 @@ export default function Home() {
             </div>
           </div>
           <div className="relative order-1 md:order-2">
-            <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border/60 bg-card/60 shadow-md">
+            <div className="relative aspect-video w-full overflow-hidden rounded-xl sm:rounded-2xl border border-border/60 bg-card/60 shadow-md">
               <div className="absolute inset-0 grid place-items-center">
                 <ShieldCheck className="h-16 w-16 text-primary" />
               </div>
@@ -183,7 +183,7 @@ export default function Home() {
         </div>
       </motion.section>
 
-      <footer className="px-6 py-10 md:px-20 border-t border-border">
+      <footer className="px-4 sm:px-6 md:px-20 py-8 sm:py-10 border-t border-border">
         <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-4">
           <div className="space-y-2">
             <p className="text-sm uppercase tracking-widest text-muted-foreground">Create · Share · Discover</p>
