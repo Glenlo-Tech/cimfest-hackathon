@@ -114,6 +114,16 @@ export default function ProducerPage() {
 
   return (
     <div className="space-y-8">
+      {/* Sticky mobile subheader */}
+      <div className="md:hidden sticky -top-px z-10 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Create</p>
+            <h2 className="text-base font-semibold">Producer Lab</h2>
+          </div>
+          <span className="text-[10px] rounded-full border px-2 py-1 text-muted-foreground">Cameroon</span>
+        </div>
+      </div>
       <Card className="rounded-2xl border-border/50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-2xl">
@@ -168,6 +178,26 @@ export default function ProducerPage() {
             <div className="space-y-2">
               <Label className="text-sm text-foreground">Sound (description)</Label>
               <Textarea rows={3} value={sound} onChange={(e) => setSound(e.target.value)} placeholder="Detailed sound/style description" />
+              {/* Cameroon style presets (UI helper only) */}
+              <div className="flex flex-wrap gap-2 pt-1">
+                {['Makossa','Bikutsi','Mboko'].map((s) => (
+                  <button
+                    type="button"
+                    key={s}
+                    className="rounded-full border px-3 py-1 text-xs border-border hover:border-primary/50"
+                    onClick={() => {
+                      if (!sound.toLowerCase().includes(s.toLowerCase())) {
+                        setSound((t) => (t ? `${t}, ${s.toLowerCase()}` : s.toLowerCase()))
+                      }
+                      if (!title.toLowerCase().includes(s.toLowerCase())) {
+                        setTitle((t) => (t ? t : `${s} Idea`))
+                      }
+                    }}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-2">
