@@ -124,7 +124,7 @@ export function TrackCard({ track, onPromote, variant = 'default' }: TrackCardPr
             fill
             className="object-cover"
           />
-          <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
             <Button size="sm" variant="secondary" className="h-10 w-10 rounded-full p-0" onClick={togglePlay} disabled={!track.audioUrl} aria-label={isPlaying ? 'Pause' : 'Play'}>
               {isPlaying ? <PauseCircle className="h-5 w-5" /> : <PlayCircle className="h-5 w-5" />}
             </Button>
