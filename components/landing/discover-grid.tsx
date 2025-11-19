@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { Button } from '@/components/ui/button'
-import { Flame, Play } from 'lucide-react'
+import { Flame, Play, Pause } from 'lucide-react'
 import { useMelodyStore, type ClipSummary } from '@/lib/melody-store'
+import { DISCOVER_ITEMS } from '@/components/landing/discover-data'
 
 function collectClipsFromHistory(history: any[]): ClipSummary[] {
   const all = (history || []).flatMap((p) => p?.clips || []) as ClipSummary[]
@@ -24,11 +25,16 @@ export default function DiscoverGrid() {
   const [ready, setReady] = useState(false)
   const [clips, setClips] = useState<ClipSummary[]>([])
   const promptHistory = useMelodyStore((s) => s.promptHistory)
+  const [playingId, setPlayingId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!isInView) return
     setReady(true)
-    setClips(collectClipsFromHistory(promptHistory))
+    if (DISCOVER_ITEMS.length > 0) {
+      setClips(DISCOVER_ITEMS as any)
+    } else {
+      setClips(collectClipsFromHistory(promptHistory))
+    }
   }, [isInView, promptHistory])
 
   const items = useMemo(() => {
@@ -42,19 +48,19 @@ export default function DiscoverGrid() {
     }))
   }, [clips])
 
-  const container = {
-    hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.08 } },
-  }
-  const card = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 },
-  }
+  const cardInitial = { opacity: 0, y: 20 }
+  const cardWhileInView = { opacity: 1, y: 0 }
 
   return (
-    <motion.div ref={ref} variants={container} initial="hidden" animate={isInView ? 'show' : 'hidden'} className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+    <div ref={ref} className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
       {items.map((clip, i) => (
-        <motion.div key={clip.clip_id} variants={card} className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/60">
+        <motion.div
+          key={clip.clip_id}
+          initial={cardInitial}
+          whileInView={cardWhileInView}
+          viewport={{ once: true, margin: '-10% 0px' }}
+          className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/60"
+        >
           <div className="relative aspect-square w-full">
             {clip.image_url ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -68,14 +74,35 @@ export default function DiscoverGrid() {
               <p className="text-sm font-semibold truncate max-w-[12rem]">{clip.title || `Track #${i + 1}`}</p>
               <p className="text-xs text-muted-foreground flex items-center gap-1"><Flame className="h-3 w-3" /> Trending</p>
             </div>
-            <Button size="sm" variant="outline" asChild>
-              <a href={clip.audio_url || '#'} target={clip.audio_url ? '_blank' : undefined} rel="noreferrer">
-                <Play className="h-4 w-4 mr-1" /> Play
-              </a>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!clip.audio_url}
+              className="gap-1"
+              onClick={() => {
+                const id = `disc-audio-${clip.clip_id}`
+                const el = document.getElementById(id) as HTMLAudioElement | null
+                if (!el) return
+                if (playingId && playingId !== clip.clip_id) {
+                  const other = document.getElementById(`disc-audio-${playingId}`) as HTMLAudioElement | null
+                  other?.pause()
+                }
+                if (el.paused) {
+                  el.play()
+                  setPlayingId(clip.clip_id)
+                } else {
+                  el.pause()
+                  setPlayingId(null)
+                }
+              }}
+            >
+              {playingId === clip.clip_id ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+              {playingId === clip.clip_id ? 'Pause' : 'Play'}
             </Button>
           </div>
+          <audio id={`disc-audio-${clip.clip_id}`} src={clip.audio_url || ''} preload="none" onEnded={() => setPlayingId(null)} />
         </motion.div>
       ))}
-    </motion.div>
+    </div>
   )
 }

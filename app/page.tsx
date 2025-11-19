@@ -54,7 +54,7 @@ export default function Home() {
               <Button asChild variant="outline" size="lg" className="gap-2">
                 <Link href="/artist">Listen to Samples</Link>
               </Button>
-              <Button
+              {/* <Button
                 type="button"
                 variant="ghost"
                 size="lg"
@@ -65,14 +65,14 @@ export default function Home() {
                 }}
               >
                 Scroll to Create
-              </Button>
+              </Button> */}
             </div>
           </div>
           <div className="relative">
             <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-border/50 bg-card/50 shadow-xl">
               <HeroWave />
               {/* Overlay HUD */}
-              <div className="absolute inset-x-6 bottom-6 space-y-2 rounded-xl border border-border/50 bg-background/70 p-4 backdrop-blur">
+              <div className="absolute inset-x-6 bottom-6 z-20 space-y-2 rounded-xl border border-border/50 bg-background/70 p-4 backdrop-blur">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>AI Waveform Preview</span>
                   <span>Real‑time Rendering</span>
