@@ -10,7 +10,7 @@ import { Select, SelectTrigger, SelectContent, SelectValue, SelectItem } from '@
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Play, Pause, Download as DownloadIcon, Music3 } from 'lucide-react'
+import { Play, Pause, Download as DownloadIcon, Music3, Loader2 } from 'lucide-react'
 import { createProducerTask, pollProducerTask, type ProducerClip, type ProducerTaskType } from '@/lib/producer'
 import { useMelodyStore } from '@/lib/melody-store'
 import type { ClipSummary } from '@/lib/melody-store'
@@ -30,6 +30,7 @@ export default function ProducerPage() {
   const [startsAt, setStartsAt] = useState<number | ''>('')
   const [endsAt, setEndsAt] = useState<number | ''>('')
   const [coverStrength, setCoverStrength] = useState(0.8)
+  const [tags, setTags] = useState('')
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -224,6 +225,29 @@ export default function ProducerPage() {
 
             <div className="grid gap-4 md:grid-cols-3">
               <div className="space-y-2">
+                <Label className="text-sm text-foreground">Tags (optional)</Label>
+                <Input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="makossa, bikutsi, mboko" />
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {['Makossa','Bikutsi','Mboko'].map((s) => (
+                    <button
+                      type="button"
+                      key={s}
+                      className="rounded-full border px-3 py-1 text-xs border-border hover:border-primary/50"
+                      onClick={() => {
+                        if (!tags.toLowerCase().includes(s.toLowerCase())) {
+                          setTags((t) => (t ? `${t}, ${s.toLowerCase()}` : s.toLowerCase()))
+                        }
+                      }}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="space-y-2">
                 <Label className="text-sm">Lyrics Strength ({lyricsStrength.toFixed(2)})</Label>
                 <Slider value={[lyricsStrength]} min={0} max={1} step={0.05} onValueChange={(v) => setLyricsStrength(v[0] ?? 0.5)} />
               </div>
@@ -262,6 +286,7 @@ export default function ProducerPage() {
             )}
 
             <Button type="submit" disabled={isSubmitting} className="gap-2 cursor-pointer ">
+              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {isSubmitting ? 'Producing…' : 'Produce Music'}
             </Button>
           </form>

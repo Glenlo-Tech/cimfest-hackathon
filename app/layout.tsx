@@ -1,14 +1,6 @@
 import type { Metadata } from 'next'
-import { Roboto } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
-
-const roboto = Roboto({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '700'],
-  variable: '--font-roboto',
-  display: 'swap',
-})
 
 export const metadata: Metadata = {
   title: 'Melody Matrix · Create · Share · Discover',
@@ -41,7 +33,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full">
-      <body className={`${roboto.className} antialiased h-full bg-background`}>
+      <body className={`antialiased h-full bg-background`}>
         {children}
         <Analytics />
       </body>

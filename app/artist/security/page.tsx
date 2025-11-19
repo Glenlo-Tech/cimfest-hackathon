@@ -147,7 +147,8 @@ export default function ArtistSecurityPage() {
           <CardDescription>Matches of your tracks found across popular platforms.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
+          {/* Table on md+ */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground">
                 <tr className="border-b border-border/60">
@@ -199,6 +200,39 @@ export default function ArtistSecurityPage() {
                 )}
               </tbody>
             </table>
+          </div>
+          {/* Mobile cards */}
+          <div className="md:hidden space-y-3">
+            {detections.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-border/80 p-6 text-sm text-muted-foreground">
+                No detections yet. Once your tracks are protected, we will surface matches here.
+              </div>
+            )}
+            {detections.map((d) => (
+              <div key={d.id} className="rounded-2xl border border-border/60 bg-card/60 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{d.track}</p>
+                    <p className="truncate text-xs text-muted-foreground inline-flex items-center gap-1">
+                      {d.platform} · <ExternalLink className="h-3 w-3" /> {d.domain}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-xs">{d.confidence}%</span>
+                </div>
+                <div className="mt-2 flex items-center justify-between">
+                  <span>
+                    {d.status === 'unreviewed' && <span className="rounded-full bg-amber-500/15 text-amber-600 px-2 py-0.5 text-xs">Unreviewed</span>}
+                    {d.status === 'whitelisted' && <span className="rounded-full bg-emerald-500/15 text-emerald-600 px-2 py-0.5 text-xs">Whitelisted</span>}
+                    {d.status === 'actioned' && <span className="rounded-full bg-red-500/15 text-red-600 px-2 py-0.5 text-xs">Actioned</span>}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" variant="outline" className="gap-1"><CheckCircle2 className="h-3 w-3" /> WL</Button>
+                    <Button size="sm" variant="outline" className="gap-1"><Ban className="h-3 w-3" /> Flag</Button>
+                    <Button size="sm" className="gap-1"><Gavel className="h-3 w-3" /> TD</Button>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </CardContent>
       </Card>
