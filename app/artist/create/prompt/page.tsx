@@ -64,6 +64,15 @@ export default function PromptLabPage() {
     return `${days}d ago`
   }
 
+  // Sync playing indicator with persisted store (component scope)
+  useEffect(() => {
+    if (globalPlayingKey) {
+      setPlayingClipKey(globalPlayingKey)
+    } else {
+      setPlayingClipKey(null)
+    }
+  }, [globalPlayingKey])
+
   const handleGenerate = async (event: React.FormEvent) => {
     event.preventDefault()
     setError(null)
@@ -84,26 +93,6 @@ export default function PromptLabPage() {
         make_instrumental: instrumental,
         mv: model,
       }
-
-  // keep playing indicator in sync with persisted store
-  useEffect(() => {
-    if (globalPlayingKey) {
-      setPlayingClipKey(globalPlayingKey)
-    }
-  }, [globalPlayingKey])
-
-  function timeAgo(iso: string) {
-    const now = Date.now()
-    const then = new Date(iso).getTime()
-    const diff = Math.max(0, now - then)
-    const mins = Math.floor(diff / 60000)
-    const hours = Math.floor(mins / 60)
-    const days = Math.floor(hours / 24)
-    if (mins < 1) return 'just now'
-    if (mins < 60) return `${mins}m ago`
-    if (hours < 24) return `${hours}h ago`
-    return `${days}d ago`
-  }
       const { task_id } = await createSong(payload)
 
       // Poll for audio/image
