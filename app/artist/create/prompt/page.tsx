@@ -1,11 +1,16 @@
 'use client'
 
 import { useState } from 'react'
-import { Sparkles, Music3, TimerReset, Gauge, Loader2, Play, Pause, Download as DownloadIcon, ExternalLink } from 'lucide-react'
+import { Sparkles, Music3, TimerReset, Gauge, Loader2, Play, Pause, Download as DownloadIcon } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { Label } from '@/components/ui/label'
+import { Slider } from '@/components/ui/slider'
+import { Switch } from '@/components/ui/switch'
+import { Select, SelectTrigger, SelectContent, SelectValue, SelectItem } from '@/components/ui/select'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { useMelodyStore } from '@/lib/melody-store'
 import { createSong, pollForAudio } from '@/lib/musicapi'
 import type { SonicClip } from '@/lib/musicapi'
@@ -27,6 +32,12 @@ export default function PromptLabPage() {
   const [lyricsByRequestId, setLyricsByRequestId] = useState<Record<string, string | undefined>>({})
   const [clipsByRequestId, setClipsByRequestId] = useState<Record<string, SonicClip[] | undefined>>({})
   const [playingClipKey, setPlayingClipKey] = useState<string | null>(null)
+  const [previewClip, setPreviewClip] = useState<SonicClip | null>(null)
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false)
+  const [previewProgress, setPreviewProgress] = useState(0)
+  const [previewDuration, setPreviewDuration] = useState(0)
+  const [previewVolume, setPreviewVolume] = useState<number[]>([0.8])
+  const [previewLoop, setPreviewLoop] = useState(false)
   const [title, setTitle] = useState('')
   const [tags, setTags] = useState('')
   const [negativeTags, setNegativeTags] = useState('')
@@ -92,7 +103,7 @@ export default function PromptLabPage() {
         <CardContent>
           <form className="space-y-6" onSubmit={handleGenerate}>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Lyrics</label>
+              <Label className="text-sm text-foreground">Lyrics</Label>
               <Textarea
                 rows={6}
                 value={prompt}
@@ -102,7 +113,7 @@ export default function PromptLabPage() {
             </div>
             <div className="grid gap-4 md:grid-cols-3">
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Title</label>
+                <Label className="text-sm text-foreground">Title</Label>
                 <Input
                   type="text"
                   value={title}
@@ -111,7 +122,7 @@ export default function PromptLabPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Tags (comma-separated)</label>
+                <Label className="text-sm text-foreground">Tags (comma-separated)</Label>
                 <Input
                   type="text"
                   value={tags}
@@ -120,7 +131,7 @@ export default function PromptLabPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Negative Tags</label>
+                <Label className="text-sm text-foreground">Negative Tags</Label>
                 <Input
                   type="text"
                   value={negativeTags}
@@ -129,57 +140,32 @@ export default function PromptLabPage() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <Gauge className="h-4 w-4" />
-                  Style Weight ({styleWeight.toFixed(1)})
-                </label>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.1}
-                  value={styleWeight}
-                  onChange={(e) => setStyleWeight(parseFloat(e.target.value))}
-                  className="w-full"
-                />
+                <Label className="flex items-center gap-2 text-sm text-foreground">
+                  <Gauge className="h-4 w-4" /> Style Weight ({styleWeight.toFixed(1)})
+                </Label>
+                <Slider value={[styleWeight]} min={0} max={1} step={0.1} onValueChange={(v) => setStyleWeight(v[0] ?? 0.5)} />
               </div>
               <div className="space-y-2">
-                <label className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <TimerReset className="h-4 w-4" />
-                  Weirdness ({weirdness.toFixed(1)})
-                </label>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.1}
-                  value={weirdness}
-                  onChange={(e) => setWeirdness(parseFloat(e.target.value))}
-                  className="w-full"
-                />
+                <Label className="flex items-center gap-2 text-sm text-foreground">
+                  <TimerReset className="h-4 w-4" /> Weirdness ({weirdness.toFixed(1)})
+                </Label>
+                <Slider value={[weirdness]} min={0} max={1} step={0.1} onValueChange={(v) => setWeirdness(v[0] ?? 0.5)} />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Model</label>
-                <select
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                >
-                  <option value="sonic-v5">sonic-v5</option>
-                </select>
+                <Label className="text-sm text-foreground">Model</Label>
+                <Select value={model} onValueChange={(v) => setModel(v)}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Choose model" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sonic-v5">sonic-v5</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <input
-                id="instrumental"
-                type="checkbox"
-                checked={instrumental}
-                onChange={(e) => setInstrumental(e.target.checked)}
-                className="h-4 w-4"
-              />
-              <label htmlFor="instrumental" className="text-sm text-foreground">
-                Make instrumental
-              </label>
+              <Switch id="instrumental" checked={instrumental} onCheckedChange={setInstrumental} />
+              <Label htmlFor="instrumental" className="text-sm text-foreground">Make instrumental</Label>
             </div>
             {error && (
               <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -284,15 +270,27 @@ export default function PromptLabPage() {
                               {clip.tags && <p className="truncate text-xs text-muted-foreground">{clip.tags}</p>}
                             </div>
                             <div className="flex shrink-0 gap-2">
-                              <Button asChild variant="outline" size="icon" className="h-8 w-8">
-                                <a href={clip.audio_url || '#'} target="_blank" rel="noopener noreferrer" title="Open">
-                                  <ExternalLink className="h-4 w-4" />
-                                </a>
-                              </Button>
                               <Button asChild size="icon" className="h-8 w-8">
                                 <a href={clip.audio_url || '#'} download title="Download">
                                   <DownloadIcon className="h-4 w-4" />
                                 </a>
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setPreviewClip(clip)
+                                  setIsPreviewOpen(true)
+                                  setTimeout(() => {
+                                    const el = document.getElementById('modal-audio') as HTMLAudioElement | null
+                                    if (el) {
+                                      el.volume = previewVolume[0]
+                                      el.loop = previewLoop
+                                    }
+                                  }, 0)
+                                }}
+                              >
+                                Preview
                               </Button>
                             </div>
                           </div>
@@ -316,6 +314,105 @@ export default function PromptLabPage() {
           ))}
         </CardContent>
       </Card>
+
+      {/* Modal Preview */}
+      <Dialog open={isPreviewOpen} onOpenChange={(o) => {
+        setIsPreviewOpen(o)
+        if (!o) {
+          const el = document.getElementById('modal-audio') as HTMLAudioElement | null
+          el?.pause()
+        }
+      }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{previewClip?.title || 'Preview'}</DialogTitle>
+            {previewClip?.tags && <DialogDescription>{previewClip.tags}</DialogDescription>}
+          </DialogHeader>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-border/60">
+              {previewClip?.image_url ? (
+                <img src={previewClip.image_url} alt={previewClip.title || 'Cover'} className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center bg-muted text-muted-foreground">No image</div>
+              )}
+            </div>
+            <div className="flex flex-col justify-between gap-3">
+              <audio
+                id="modal-audio"
+                src={previewClip?.audio_url || ''}
+                onTimeUpdate={(e) => {
+                  const el = e.currentTarget
+                  setPreviewProgress(el.currentTime)
+                  setPreviewDuration(el.duration || 0)
+                }}
+                onEnded={() => setPreviewProgress(0)}
+              />
+              <div className="flex items-center gap-3">
+                <Button
+                  type="button"
+                  size="icon"
+                  onClick={() => {
+                    const el = document.getElementById('modal-audio') as HTMLAudioElement | null
+                    if (!el) return
+                    if (el.paused) el.play(); else el.pause()
+                  }}
+                >
+                  <Play className="h-4 w-4" />
+                </Button>
+                <div className="flex-1">
+                  <Slider
+                    value={[previewDuration ? Math.min(previewProgress, previewDuration) : 0]}
+                    min={0}
+                    max={previewDuration || 0}
+                    step={0.1}
+                    onValueChange={(v) => {
+                      const el = document.getElementById('modal-audio') as HTMLAudioElement | null
+                      if (el && typeof v[0] === 'number') {
+                        el.currentTime = v[0]
+                        setPreviewProgress(v[0])
+                      }
+                    }}
+                  />
+                </div>
+                <div className="w-16 text-right text-xs text-muted-foreground">
+                  {previewDuration ? Math.floor(previewProgress) + 's / ' + Math.floor(previewDuration) + 's' : '0s / 0s'}
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Label className="text-sm">Volume</Label>
+                <div className="flex-1">
+                  <Slider
+                    value={previewVolume}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    onValueChange={(v) => {
+                      setPreviewVolume(v)
+                      const el = document.getElementById('modal-audio') as HTMLAudioElement | null
+                      if (el && typeof v[0] === 'number') el.volume = v[0]
+                    }}
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Switch id="loop" checked={previewLoop} onCheckedChange={(val) => {
+                    setPreviewLoop(val)
+                    const el = document.getElementById('modal-audio') as HTMLAudioElement | null
+                    if (el) el.loop = val
+                  }} />
+                  <Label htmlFor="loop" className="text-sm">Loop</Label>
+                </div>
+              </div>
+              <div className="mt-2 flex gap-2">
+                <Button asChild>
+                  <a href={previewClip?.audio_url || '#'} download>
+                    <DownloadIcon className="mr-2 h-4 w-4" /> Download
+                  </a>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
