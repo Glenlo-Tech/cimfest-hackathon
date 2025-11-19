@@ -12,6 +12,8 @@ import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Play, Pause, Download as DownloadIcon, Music3 } from 'lucide-react'
 import { createProducerTask, pollProducerTask, type ProducerClip, type ProducerTaskType } from '@/lib/producer'
+import { useMelodyStore } from '@/lib/melody-store'
+import type { ClipSummary } from '@/lib/melody-store'
 
 export default function ProducerPage() {
   const [taskType, setTaskType] = useState<ProducerTaskType>('create_music')
@@ -33,6 +35,12 @@ export default function ProducerPage() {
   const [error, setError] = useState<string | null>(null)
   const [clips, setClips] = useState<ProducerClip[]>([])
   const [playingKey, setPlayingKey] = useState<string | null>(null)
+  const addPromptRequest = useMelodyStore((s) => s.addPromptRequest)
+  const updatePromptStatus = useMelodyStore((s) => s.updatePromptStatus)
+  const archivePrompt = useMelodyStore((s) => s.archivePrompt)
+  const removePrompt = useMelodyStore((s) => s.removePrompt)
+  const promptHistory = useMelodyStore((s) => s.promptHistory)
+  const [currentRequestId, setCurrentRequestId] = useState<string | null>(null)
 
   const requiresClip = ['extend_music', 'cover_music', 'replace_music', 'swap_music_vocals', 'swap_music_sound', 'music_variation'].includes(taskType)
   const showStartsEnds = taskType === 'replace_music'
@@ -52,6 +60,13 @@ export default function ProducerPage() {
     setError(null)
     setClips([])
     try {
+      const request = addPromptRequest({
+        prompt: (lyrics || sound || title || 'Producer Task').slice(0, 200),
+        style: mv,
+        tempo: 108,
+        duration: 30,
+      })
+      setCurrentRequestId(request.id)
       const payload: any = {
         task_type: taskType,
         mv,
@@ -77,6 +92,19 @@ export default function ProducerPage() {
         throw new Error('Task still processing or no result yet, please try again shortly.')
       }
       setClips(result)
+
+      // Persist to melody-store like prompt page
+      const normalized: ClipSummary[] = result.map((c) => ({
+        clip_id: c.clip_id,
+        audio_url: c.audio_url,
+        image_url: c.image_url,
+        title: c.title,
+      }))
+      const firstAudio = normalized[0]?.audio_url
+      const firstImage = normalized.find((c) => c.image_url)?.image_url
+      if (request.id) {
+        updatePromptStatus(request.id, 'ready', firstAudio, firstImage, lyrics || undefined, normalized)
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create task')
     } finally {
@@ -203,8 +231,8 @@ export default function ProducerPage() {
               <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</div>
             )}
 
-            <Button type="submit" disabled={isSubmitting} className="gap-2">
-              {isSubmitting ? 'Submitting…' : 'Create Task'}
+            <Button type="submit" disabled={isSubmitting} className="gap-2 cursor-pointer ">
+              {isSubmitting ? 'Producing…' : 'Produce Music'}
             </Button>
           </form>
         </CardContent>
@@ -214,7 +242,7 @@ export default function ProducerPage() {
         <Card className="rounded-2xl border-border/50">
           <CardHeader>
             <CardTitle className="text-xl">Processing…</CardTitle>
-            <CardDescription>Producing your track and polling the API. This usually takes under 2–3 minutes.</CardDescription>
+            <CardDescription>Producing your track. This usually takes under 2–3 minutes.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -244,6 +272,34 @@ export default function ProducerPage() {
             <CardDescription>Click the cover to play/pause. Download available per clip.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {currentRequestId && (
+              <div className="flex items-center justify-end gap-2">
+                {(() => {
+                  const item = promptHistory.find((p) => p.id === currentRequestId)
+                  const archived = item?.archived ?? false
+                  return (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => archivePrompt(currentRequestId, !archived)}
+                      >
+                        {archived ? 'Unarchive' : 'Archive'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          if (confirm('Delete this generation? This cannot be undone.')) removePrompt(currentRequestId)
+                        }}
+                      >
+                        Delete
+                      </Button>
+                    </>
+                  )
+                })()}
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               {clips.map((clip) => {
                 const key = clip.clip_id

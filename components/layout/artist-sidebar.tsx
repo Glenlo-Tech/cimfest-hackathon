@@ -16,7 +16,7 @@ const links = [
   { href: '/artist', label: 'Overview', icon: LayoutDashboard },
   { href: '/artist/create/prompt', label: 'AI Prompt Lab', icon: Sparkles },
   { href: '/artist/create/producer', label: 'AI Producer Lab', icon: Sparkles },
-  { href: '/artist/create/studio', label: 'TuneForge Studio', icon: Music4 },
+  { href: '/artist/create/studio', label: 'Pro Studio', icon: Music4 },
   { href: '/artist/tracks', label: 'My Tracks', icon: Radio },
   { href: '/artist/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/artist/security', label: 'Security', icon: ShieldCheck },
