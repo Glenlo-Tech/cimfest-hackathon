@@ -16,7 +16,7 @@ import { createSong, pollForAudio } from '@/lib/musicapi'
 import { generateLyrics } from '@/lib/lyrics'
 import type { ClipSummary } from '@/lib/melody-store'
 
-const styles = ['Afrobeat', 'Amapiano', 'Makossa', 'Soul', 'Hip Hop']
+const styles = ['Makossa', 'Bikutsi', 'Mboko', 'Afrobeat', 'Amapiano']
 
 export default function PromptLabPage() {
   const addPromptRequest = useMelodyStore((state) => state.addPromptRequest)
@@ -165,6 +165,16 @@ export default function PromptLabPage() {
 
   return (
     <div className="space-y-8">
+      {/* Sticky mobile subheader */}
+      <div className="md:hidden sticky -top-px z-10 border-b border-border/60 bg-background/90 px-4 py-3 backdrop-blur">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Create</p>
+            <h2 className="text-base font-semibold">Prompt Lab</h2>
+          </div>
+          <span className="text-[10px] rounded-full border px-2 py-1 text-muted-foreground">Cameroon</span>
+        </div>
+      </div>
       <Card className="rounded-2xl border-border/50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-2xl">
@@ -237,6 +247,24 @@ export default function PromptLabPage() {
                   onChange={(e) => setTags(e.target.value)}
                   placeholder="afro, afro-fusion, cameroon, pidgin"
                 />
+                {/* Cameroon style presets (UI helper only) */}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {['Makossa','Bikutsi','Mboko'].map((s) => (
+                    <button
+                      type="button"
+                      key={s}
+                      className={`rounded-full border px-3 py-1 text-xs ${style===s ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:border-primary/50'}`}
+                      onClick={() => {
+                        setStyle(s)
+                        if (!tags.toLowerCase().includes(s.toLowerCase())) {
+                          setTags((t) => (t ? t + `, ${s.toLowerCase()}` : s.toLowerCase()))
+                        }
+                      }}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="space-y-2">
                 <Label className="text-sm text-foreground">Negative Tags</Label>
