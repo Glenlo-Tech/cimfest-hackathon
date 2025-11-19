@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { Sparkles, Music3, TimerReset, Gauge, Loader2 } from 'lucide-react'
+import { Sparkles, Music3, TimerReset, Gauge, Loader2, Play, Pause, Download as DownloadIcon, ExternalLink } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useMelodyStore } from '@/lib/melody-store'
 import { createSong, pollForAudio } from '@/lib/musicapi'
+import type { SonicClip } from '@/lib/musicapi'
 
 const styles = ['Afrobeat', 'Amapiano', 'Makossa', 'Soul', 'Hip Hop']
 
@@ -24,6 +25,8 @@ export default function PromptLabPage() {
   const [error, setError] = useState<string | null>(null)
   const [imagesByRequestId, setImagesByRequestId] = useState<Record<string, string | undefined>>({})
   const [lyricsByRequestId, setLyricsByRequestId] = useState<Record<string, string | undefined>>({})
+  const [clipsByRequestId, setClipsByRequestId] = useState<Record<string, SonicClip[] | undefined>>({})
+  const [playingClipKey, setPlayingClipKey] = useState<string | null>(null)
   const [title, setTitle] = useState('')
   const [tags, setTags] = useState('')
   const [negativeTags, setNegativeTags] = useState('')
@@ -56,16 +59,16 @@ export default function PromptLabPage() {
 
       // Poll for audio/image
       const result = await pollForAudio(task_id, { intervalMs: 15000, maxAttempts: 60 })
-      if (!result?.audioUrl) {
+      if (!result?.clips || result.clips.length === 0) {
         throw new Error('Generation in progress or no audio yet. Please try again in a moment.')
       }
-      updatePromptStatus(request.id, 'ready', result.audioUrl)
-      if (result.imageUrl) {
-        setImagesByRequestId((prev) => ({ ...prev, [request.id]: result.imageUrl }))
-      }
-      if (result.clip?.lyrics) {
-        setLyricsByRequestId((prev) => ({ ...prev, [request.id]: result.clip?.lyrics }))
-      }
+      // Use first clip as previewUrl for quick access
+      updatePromptStatus(request.id, 'ready', result.clips[0].audio_url)
+      setClipsByRequestId((prev) => ({ ...prev, [request.id]: result.clips }))
+      const firstWithImage = result.clips.find((c) => c.image_url)?.image_url
+      if (firstWithImage) setImagesByRequestId((prev) => ({ ...prev, [request.id]: firstWithImage }))
+      const lyrics = result.clips.find((c) => c.lyrics)?.lyrics
+      if (lyrics) setLyricsByRequestId((prev) => ({ ...prev, [request.id]: lyrics }))
     } catch (e) {
       updatePromptStatus(request.id, 'draft')
       setError(e instanceof Error ? e.message : 'Failed to generate audio')
@@ -233,30 +236,73 @@ export default function PromptLabPage() {
                   {item.tempo} BPM · {item.duration}s · {new Date(item.createdAt).toLocaleTimeString()}
                 </p>
               </div>
-              {item.status === 'ready' && item.previewUrl ? (
-                <div className="flex flex-col items-start gap-2 md:flex-row md:items-center">
-                  {imagesByRequestId[item.id] && (
-                    <img
-                      src={imagesByRequestId[item.id]}
-                      alt={item.prompt}
-                      className="h-20 w-20 rounded-md object-cover border border-border/60"
-                    />
-                  )}
-                  <audio controls src={item.previewUrl} className="w-64" preload="none" />
-                  <div className="flex gap-2">
-                    <Button asChild variant="outline" size="sm">
-                      <a href={item.previewUrl} target="_blank" rel="noopener noreferrer">
-                        Open Preview
-                      </a>
-                    </Button>
-                    <Button asChild size="sm">
-                      <a href={item.previewUrl} download>
-                        Download
-                      </a>
-                    </Button>
+              {item.status === 'ready' && clipsByRequestId[item.id]?.length ? (
+                <div className="w-full space-y-3">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {clipsByRequestId[item.id]!.map((clip) => {
+                      const key = `${item.id}:${clip.clip_id}`
+                      const audioId = `audio-${item.id}-${clip.clip_id}`
+                      const isPlaying = playingClipKey === key
+                      return (
+                        <div key={clip.clip_id} className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/60">
+                          <div className="relative aspect-square w-full">
+                            {clip.image_url ? (
+                              <img src={clip.image_url} alt={clip.title || 'Cover'} className="absolute inset-0 h-full w-full object-cover" />
+                            ) : (
+                              <div className="absolute inset-0 flex h-full w-full items-center justify-center bg-muted text-muted-foreground">No image</div>
+                            )}
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-100" />
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <Button
+                                type="button"
+                                size="icon"
+                                className="h-14 w-14 rounded-full bg-white/90 text-black shadow-lg transition hover:scale-105"
+                                onClick={() => {
+                                  const el = document.getElementById(audioId) as HTMLAudioElement | null
+                                  if (!el) return
+                                  if (el.paused) {
+                                    // pause any other
+                                    if (playingClipKey && playingClipKey !== key) {
+                                      const other = document.getElementById(`audio-${playingClipKey.split(':')[0]}-${playingClipKey.split(':')[1]}`) as HTMLAudioElement | null
+                                      other?.pause()
+                                    }
+                                    el.play()
+                                    setPlayingClipKey(key)
+                                  } else {
+                                    el.pause()
+                                    setPlayingClipKey(null)
+                                  }
+                                }}
+                              >
+                                {isPlaying ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6" />}
+                              </Button>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between gap-3 p-3">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold">{clip.title || 'Untitled'}</p>
+                              {clip.tags && <p className="truncate text-xs text-muted-foreground">{clip.tags}</p>}
+                            </div>
+                            <div className="flex shrink-0 gap-2">
+                              <Button asChild variant="outline" size="icon" className="h-8 w-8">
+                                <a href={clip.audio_url || '#'} target="_blank" rel="noopener noreferrer" title="Open">
+                                  <ExternalLink className="h-4 w-4" />
+                                </a>
+                              </Button>
+                              <Button asChild size="icon" className="h-8 w-8">
+                                <a href={clip.audio_url || '#'} download title="Download">
+                                  <DownloadIcon className="h-4 w-4" />
+                                </a>
+                              </Button>
+                            </div>
+                          </div>
+                          <audio id={audioId} src={clip.audio_url || ''} preload="none" onEnded={() => setPlayingClipKey(null)} />
+                        </div>
+                      )
+                    })}
                   </div>
                   {lyricsByRequestId[item.id] && (
-                    <div className="mt-2 max-h-28 w-full overflow-auto rounded-md border border-border/60 bg-card/40 p-2 text-xs text-foreground md:mt-0 md:w-64">
+                    <div className="max-h-48 w-full overflow-auto rounded-xl border border-border/60 bg-card/40 p-3 text-sm leading-relaxed text-foreground">
                       {lyricsByRequestId[item.id]}
                     </div>
                   )}

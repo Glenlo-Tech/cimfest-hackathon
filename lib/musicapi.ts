@@ -72,9 +72,9 @@ export async function pollForAudio(
   {
     intervalMs = 15000,
     maxAttempts = 40,
-    initialDelayMs = 30000,
+    initialDelayMs = 10000,
   }: { intervalMs?: number; maxAttempts?: number; initialDelayMs?: number } = {}
-): Promise<{ audioUrl?: string; imageUrl?: string; clip?: SonicClip } | null> {
+): Promise<{ clips: SonicClip[] } | null> {
   // Give the provider a little time to register the task
   if (initialDelayMs > 0) {
     await new Promise((r) => setTimeout(r, initialDelayMs))
@@ -83,13 +83,9 @@ export async function pollForAudio(
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const status = await getTask(taskId)
     if (status?.data && Array.isArray(status.data)) {
-      const firstWithAudio = status.data.find((c) => c.audio_url)
-      if (firstWithAudio?.audio_url) {
-        return {
-          audioUrl: firstWithAudio.audio_url,
-          imageUrl: firstWithAudio.image_url,
-          clip: firstWithAudio,
-        }
+      const withAudio = status.data.filter((c) => c.audio_url)
+      if (withAudio.length > 0) {
+        return { clips: withAudio }
       }
     }
     await new Promise((r) => setTimeout(r, intervalMs))
