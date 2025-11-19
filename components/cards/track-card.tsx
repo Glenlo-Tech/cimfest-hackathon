@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { PlayCircle, ShieldCheck, Clock, Heart, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { TrackSummary } from '@/lib/melody-store'
+import { useEffect, useRef, useState } from 'react'
+import { useMelodyStore } from '@/lib/melody-store'
 
 interface TrackCardProps {
   track: TrackSummary
@@ -29,6 +31,35 @@ const fallbackArtist = {
 
 export function TrackCard({ track, onPromote, variant = 'default' }: TrackCardProps) {
   const artist = track.artist || fallbackArtist
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const currentPlayingKey = useMelodyStore((s) => s.currentPlayingKey)
+  const setCurrentPlayingKey = useMelodyStore((s) => s.setCurrentPlayingKey)
+  const key = `track-${track.id}`
+
+  useEffect(() => {
+    if (currentPlayingKey !== key && isPlaying) {
+      audioRef.current?.pause()
+      setIsPlaying(false)
+    }
+  }, [currentPlayingKey])
+
+  const togglePlay = async () => {
+    if (!track.audioUrl) return
+    const el = audioRef.current
+    if (!el) return
+    if (!isPlaying) {
+      try {
+        await el.play()
+        setCurrentPlayingKey(key)
+        setIsPlaying(true)
+      } catch {}
+    } else {
+      el.pause()
+      setIsPlaying(false)
+      if (currentPlayingKey === key) setCurrentPlayingKey(undefined)
+    }
+  }
 
   if (variant === 'compact') {
     return (
@@ -59,9 +90,10 @@ export function TrackCard({ track, onPromote, variant = 'default' }: TrackCardPr
             {formatDuration(track.duration)}
           </span>
         </div>
-        <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
+        <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={togglePlay} disabled={!track.audioUrl} aria-label={isPlaying ? 'Pause' : 'Play'}>
           <PlayCircle className="h-4 w-4" />
         </Button>
+        <audio ref={audioRef} src={track.audioUrl || ''} onEnded={() => { setIsPlaying(false); if (currentPlayingKey === key) setCurrentPlayingKey(undefined) }} preload="none" />
       </div>
     )
   }
@@ -77,7 +109,7 @@ export function TrackCard({ track, onPromote, variant = 'default' }: TrackCardPr
             className="object-cover"
           />
           <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
-            <Button size="sm" variant="secondary" className="h-10 w-10 rounded-full p-0">
+            <Button size="sm" variant="secondary" className="h-10 w-10 rounded-full p-0" onClick={togglePlay} disabled={!track.audioUrl} aria-label={isPlaying ? 'Pause' : 'Play'}>
               <PlayCircle className="h-5 w-5" />
             </Button>
           </div>
@@ -129,6 +161,7 @@ export function TrackCard({ track, onPromote, variant = 'default' }: TrackCardPr
             )}
           </div>
         </div>
+        <audio ref={audioRef} src={track.audioUrl || ''} onEnded={() => { setIsPlaying(false); if (currentPlayingKey === key) setCurrentPlayingKey(undefined) }} preload="none" />
       </div>
     </div>
   )
